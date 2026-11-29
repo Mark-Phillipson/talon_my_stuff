@@ -1,3 +1,6 @@
+os: windows
+-
+
 pick <number_small>: user.pick_item(number_small)
 pick to: user.pick_item(2)
 pick <user.word>:
@@ -49,6 +52,10 @@ con mouse:
 control:
     user.tts("Toggle ing")
     tracking.control_toggle()
+copy that:
+    key(ctrl-c)
+    sleep(200ms)
+    user.tts("Copy Ing")
 
 # currently used in Company of Heroes games
 number labels hide: user.hud_set_virtual_keyboard()
@@ -67,3 +74,6 @@ key(ctrl-shift-space): user.model_switch()
 improve text:
     text = user.improve()
     insert(text)
+left drag:
+    user.mouse_drag(0)
+    user.tts("Drag ing")

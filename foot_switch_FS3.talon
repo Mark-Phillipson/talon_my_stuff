@@ -13,6 +13,6 @@ key(f14): speech.toggle()
 key(f15): mouse_click(1)
 
 #Toggle Control Mouse (Physical Keyboard)
-key(f8):
+key(ctrl-f8):
     user.tts("Toggle ing")
     tracking.control_toggle()

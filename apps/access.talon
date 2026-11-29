@@ -163,6 +163,8 @@ best fit:
     sleep(200ms)
     key(p)
     sleep(200ms)
+    key(1)
+    sleep(200ms)
     key(f)
     sleep(200ms)
     key(alt-b)
@@ -254,3 +256,7 @@ ampersands in:
 message box: insert("MsgBox \"Prompt\",vbExclamation,\"Title\"")
 enabled false: insert(".Enabled = False")
 enabled true: insert(".Enabled = True")
+edit beginning:
+    key(f2)
+    sleep(200ms)
+    key(home)

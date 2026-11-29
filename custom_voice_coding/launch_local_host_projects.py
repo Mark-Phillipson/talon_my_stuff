@@ -1,4 +1,5 @@
 from talon import Module
+import os
 import subprocess
 import time
 import webbrowser
@@ -7,8 +8,22 @@ from typing import Optional
 # VoiceLauncher publish path variable
 VOICE_LAUNCHER_PUBLISH_PATH = r"C:\Users\MPhil\source\repos\VoiceLauncherBlazor\VoiceAdmin\bin\Release\net11.0\win-x64\publish"
 VOICE_LAUNCHER_EXE = VOICE_LAUNCHER_PUBLISH_PATH + r"\VoiceAdmin.exe"
+DOTNET_EXE = os.environ.get("DOTNET_EXE") or r"C:\Program Files\dotnet\dotnet.exe"
 
 mod = Module()
+
+
+def _resolve_dotnet_exe() -> str:
+    if os.path.exists(DOTNET_EXE):
+        return DOTNET_EXE
+
+    from shutil import which
+
+    resolved = which("dotnet")
+    if resolved:
+        return resolved
+
+    raise FileNotFoundError(f"dotnet executable not found: {DOTNET_EXE}")
 
 @mod.action_class
 class Actions:
@@ -66,18 +81,19 @@ class Actions:
 
         # Start the app. Prefer running a published executable if provided (no Kestrel warning).
         try:
-            import os
             if exe and os.path.exists(exe):
                 exe_cwd = cwd or os.path.dirname(exe)
                 proc = subprocess.Popen([exe], shell=True, cwd=exe_cwd, creationflags=subprocess.CREATE_NEW_CONSOLE)
                 log(f"Started published EXE: {exe} (pid={getattr(proc, 'pid', None)})")
             else:
-                # Run via `dotnet run` but do not pass --urls to avoid Kestrel warning about overriding
-                # endpoints defined in launchSettings.json or other configuration.
-                ps_command = f"cd '{project_dir}'; dotnet run"
-                full_cmd = f"cmd /c start powershell -NoExit -Command \"{ps_command}\""
-                proc = subprocess.Popen(full_cmd, shell=True)
-                log(f"Started 'dotnet run' via new PowerShell window: pid={getattr(proc, 'pid', None)}")
+                # Use the full path to dotnet so the launch does not depend on Talon's PATH.
+                dotnet_exe = _resolve_dotnet_exe()
+                proc = subprocess.Popen(
+                    [dotnet_exe, "run"],
+                    cwd=project_dir,
+                    creationflags=subprocess.CREATE_NEW_CONSOLE,
+                )
+                log(f"Started 'dotnet run' with {dotnet_exe}: pid={getattr(proc, 'pid', None)}")
         except Exception as e_start:
             log(f"Failed to start application: {e_start}")
             raise
