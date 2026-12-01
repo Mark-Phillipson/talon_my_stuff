@@ -1,47 +1,8 @@
-os: windows
-app: remote_desktop_connection
-app: mstsc.exe
-app: visual_studio
-app: devenv.exe
+app: visual_studio_cursorless
 -
 
-# cursorless_take_target_key = user.letter or user.symbol_key
-take <user.cursorless_take_target_key>:
-    key(ctrl-shift-alt-h)
-    sleep(20ms)
-    insert(cursorless_take_target_key)
-    sleep(20ms)
-    key(enter)
-take {user.cursorless_color} <user.cursorless_take_target_key>:
-    key(ctrl-shift-alt-h)
-    insert(cursorless_take_target_key)
-    sleep(20ms)
-    key(tab)
-    insert(cursorless_color)
-    sleep(20ms)
-    key(enter)
-take {user.cursorless_shape} {user.cursorless_color} <user.cursorless_take_target_key>:
-    key(ctrl-shift-alt-h)
-    sleep(20ms)
-    insert(cursorless_take_target_key)
-    sleep(20ms)
-    key(tab)
-    insert(cursorless_color)
-    sleep(20ms)
-    key(tab)
-    insert(cursorless_shape)
-    sleep(20ms)
-    key(enter)
-take {user.cursorless_shape} <user.cursorless_take_target_key>:
-    key(ctrl-shift-alt-h)
-    sleep(20ms)
-    insert(cursorless_take_target_key)
-    sleep(20ms)
-    key(tab:2)
-    sleep(20ms)
-    insert(cursorless_shape)
-    sleep(20ms)
-    key(enter)
+# Cursorless commands such as "take blue air" come from cursorless-talon itself.
+
 toggle hats:
     key(alt-t)
     sleep(20ms)
