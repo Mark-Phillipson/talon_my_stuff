@@ -1,4 +1,5 @@
 os: windows
+and app.name: Company of Heroes 3
 and app.exe: reliccoh3.exe
 and win.title: /company of heroes 3|coh3/i
 -
