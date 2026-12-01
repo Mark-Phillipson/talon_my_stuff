@@ -6,7 +6,7 @@ mod = Module()
 @mod.action_class
 class UserActions:
 
-    def model_switch():
+    def toggle_speech_engine():
         """Switches models between conformer and hum"""
         if settings.get("speech.engine") == "wav2letter":
             ctx.settings["speech.engine"] = "Hum (2026-09-20)"

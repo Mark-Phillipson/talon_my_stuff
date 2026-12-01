@@ -112,7 +112,7 @@ focus edge:                 user.switcher_focus("msedge.exe")
 focus chrome:               user.switcher_focus("chrome.exe")
 dictation <user.text>:      insert(text)
 click | dutch:                      
-    user.tts("touched!")
+    user.tts("clicked!")
     mouse_click(0)
 move up <number_small>:
     key(up)

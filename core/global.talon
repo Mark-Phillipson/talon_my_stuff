@@ -63,17 +63,23 @@ number labels hide: user.hud_set_virtual_keyboard()
 [focus] (telegram | telegraph): user.switcher_focus("Telegram")
 punk <user.text>: user.remove_punctuation_and_insert(text)
 
-# Remove punctuation from current selection using Talon's selection API when available.
+# Remove punctuation from current selection+ using Talon's selection API when available.
 remove punctuation: user.remove_punctuation_from_selection()
 labels show: labels.show(query_all("[is_content_element][rect]"))
 labels hide: labels.hide()
 labels <user.number_string>: labels.select(number_string)
 on do: key(ctrl-z)
-Hinter: key(enter)
-key(ctrl-shift-space): user.model_switch()
+hinter: key(enter)
+key(ctrl-shift-space): user.toggle_speech_engine()
 improve text:
     text = user.improve()
     insert(text)
-left drag:
+[left] drag:
     user.mouse_drag(0)
     user.tts("Drag ing")
+#Hold and Release
+hold <user.key>: key("{key}:down")
+release <user.key>: key("{key}:up")
+
+drop down list: key(alt-down)
+wireless monitors: key(super-k)

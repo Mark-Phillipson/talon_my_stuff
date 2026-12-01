@@ -538,3 +538,7 @@ run task <user.text>:
     user.vscode("workbench.action.tasks.runTask")
     sleep(100ms)
     insert(text)
+manage models: 
+    key(ctrl-alt-.)
+    sleep(100ms)
+    key(shift-tab)

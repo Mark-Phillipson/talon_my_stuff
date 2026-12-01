@@ -182,6 +182,6 @@ resize telegraph:
     sleep(300ms)
     key(ctrl-shift-j)
 work issue [in] (clipboard | clip):
-    insert("@Github Work on this issue in a new branch:")
+    insert("@Github Work on this issue in a new branch, also name the conversation appropriately for the issue:")
     sleep(100ms)
     key(ctrl-v)

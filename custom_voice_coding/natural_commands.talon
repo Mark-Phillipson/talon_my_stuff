@@ -1,10 +1,11 @@
-^(natural | nat) <user.text>$: user.run_application_csharp_natural(text)
+#Use Bob Instead
+^(natural | nat) <user.text>$: user.bob_cli_send(text)
 ^(natural | nat) dictate$:
     speech.disable()
     user.run_application_csharp_natural("dictate")
 bob <user.text>: user.bob_cli_send(text)
-^show letters$: user.run_application_csharp_natural("show letters")
-^show taskbar$: user.run_application_csharp_natural("show taskbar")
+^show numbers$: labels.show(query_all("[is_content_element][rect]"))
+#^show taskbar$: user.run_application_csharp_natural("show taskbar")
 ^show desktop$: user.run_application_csharp_natural("show desktop")
 
 ^identify <user.text>$:
