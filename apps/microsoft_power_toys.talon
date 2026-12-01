@@ -8,6 +8,14 @@
     key(super-alt-space)
     sleep(0.05)
     key(<)
+^code walker [<user.text>]$:
+    key(super-alt-space)
+    sleep(0.05)
+    key(<)
+    sleep(0.09)
+    insert("Code.exe ")
+    sleep(0.05)
+    insert(text)
 ^clipboard history$:
     key(super-alt-space)
     sleep(0.05)
