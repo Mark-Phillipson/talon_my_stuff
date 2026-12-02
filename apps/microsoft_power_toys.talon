@@ -11,6 +11,8 @@
 ^code walker [<user.text>]$:
     key(super-alt-space)
     sleep(0.05)
+    key(backspace:10)
+    sleep(0.05)
     key(<)
     sleep(0.09)
     insert("Code.exe ")

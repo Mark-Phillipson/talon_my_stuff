@@ -4,6 +4,9 @@
 <user.screen_step_two> <user.screen_step_vertical_monitor_two> (move | position):
     vertical = screen_step_vertical_monitor_two -30
     mouse_move(screen_step_two, vertical)
+<user.screen_step_three> <user.screen_step_vertical_monitor_three> (move | position):
+    vertical = screen_step_vertical_monitor_three
+    mouse_move(screen_step_three, vertical)
 <user.screen_step_one> <user.screen_step_vertical> (click | touch):
     vertical = screen_step_vertical
     mouse_move(screen_step_one, vertical)
@@ -11,12 +14,18 @@
 <user.screen_step_two> <user.screen_step_vertical_monitor_two> (click | touch):
     mouse_move(screen_step_two, screen_step_vertical_monitor_two -30)
     mouse_click(0)
+<user.screen_step_three> <user.screen_step_vertical_monitor_three> (click | touch):
+    mouse_move(screen_step_three, screen_step_vertical_monitor_three)
+    mouse_click(0)
 <user.screen_step_one> <user.screen_step_vertical> righty:
     vertical = screen_step_vertical
     mouse_move(screen_step_one, vertical)
     mouse_click(1)
 <user.screen_step_two> <user.screen_step_vertical_monitor_two> righty:
     mouse_move(screen_step_two, screen_step_vertical_monitor_two)
+    mouse_click(1)
+<user.screen_step_three> <user.screen_step_vertical_monitor_three> righty:
+    mouse_move(screen_step_three, screen_step_vertical_monitor_three)
     mouse_click(1)
 <user.screen_step_one> (taskbar | task):
     mouse_move(screen_step_one, 1030)
@@ -185,6 +194,14 @@ screen <user.number_key>+:
     user.grid_select_screen(2)
     user.grid_activate()
     user.grid_narrow_list(number_key_list)
+show monitor label grid:
+    user.monitor_reference_grid_show()
+hide monitor label grid:
+    user.monitor_reference_grid_hide()
+toggle monitor label grid:
+    user.monitor_reference_grid_toggle()
+refresh monitor label grid:
+    user.monitor_reference_grid_refresh()
 spin down: user.mouse_scroll_down_continuous()
 continuous: user.mouse_scroll_down_continuous()
 spin up: user.mouse_scroll_up_continuous()

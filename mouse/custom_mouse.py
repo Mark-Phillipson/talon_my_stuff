@@ -105,6 +105,35 @@ steps_monitor_two = {
     "forty seven":3590
     }
 
+steps_monitor_three = {
+    "forty eight":3640,
+    "forty nine":3690,
+    "fifty":3740,
+    "fifty one":3790,
+    "fifty two":3840,
+    "fifty three":3890,
+    "fifty four":3940,
+    "fifty five":3990,
+    "fifty six":4040,
+    "fifty seven":4090,
+    "fifty eight":4140,
+    "fifty nine":4190,
+    "sixty":4240,
+    "sixty one":4290,
+    "sixty two":4340,
+    "sixty three":4390,
+    "sixty four":4440,
+    "sixty five":4490,
+    "sixty six":4540,
+    "sixty seven":4590,
+    "sixty eight":4640,
+    "sixty nine":4690,
+    "seventy":4740,
+    "seventy one":4790,
+    "seventy two":4840,
+    "seventy three":4890,
+}
+
 steps_monitor_two_commandconquer = {
     "eight":1700,
     "nine":1740,
@@ -337,23 +366,57 @@ steps_vertical_monitor_two = {
     "uniform": 1055,
 }
 
+steps_vertical_monitor_three = {
+    "zero": 5,
+    "act": 50,
+    "alpha": 50,
+    "bat": 85,
+    "bravo": 85,
+    "cat": 140,
+    "charlie": 140,
+    "drum": 195,
+    "delta" : 195,
+    "echo": 250,
+    "eve": 250,
+    "fox": 300,
+    "foxtrot": 300,
+    "golf": 350,
+    "hot": 405,
+    "hotel": 405,
+    "sit": 455,
+    "india": 455,
+    "jury": 505,
+    "juliet": 505,
+    "crunch": 555,
+    "kilo": 555,
+    "look": 605,
+    "lima": 605,
+    "mike": 655,
+    "near": 705,
+    "November": 705,
+}
+
 mod = Module()
 mod.list("screen_step_one", desc="location on screen edge monitor one")
 mod.list("screen_step_two", desc="location on screen edge monitor two")
+mod.list("screen_step_three", desc="location on screen edge monitor three")
 mod.list("screen_step_two_commandconquer", desc="location on screen edge monitor two with 1680 width in old game C&C")
 
 mod.list("screen_step_vertical", desc="location on screen Vertical edge")
 
 mod.list("screen_step_vertical_monitor_two", desc="location on screen Vertical edge monitor two")
+mod.list("screen_step_vertical_monitor_three", desc="location on screen Vertical edge monitor three")
 
 ctx = Context()
 ctx.lists["user.screen_step_one"] = list(steps_monitor_one.keys())
 ctx.lists["user.screen_step_two"] = list(steps_monitor_two.keys())
+ctx.lists["user.screen_step_three"] = list(steps_monitor_three.keys())
 ctx.lists["user.screen_step_two_commandconquer"] = list(steps_monitor_two_commandconquer.keys())
 
 ctx.lists["user.screen_step_vertical"] = list(steps_vertical.keys())
 
 ctx.lists["user.screen_step_vertical_monitor_two"] = list(steps_vertical_monitor_two.keys())
+ctx.lists["user.screen_step_vertical_monitor_three"] = list(steps_vertical_monitor_three.keys())
 
 @mod.capture(rule="{user.screen_step_one}")
 def screen_step_one(m) -> int:
@@ -366,6 +429,12 @@ def screen_step_one(m) -> int:
 def screen_step_two(m) -> int:
     "Get horizontal pixel screen coordinate for monitor two"
     actual=steps_monitor_two[m.screen_step_two] 
+    return actual
+
+@mod.capture(rule="{user.screen_step_three}")
+def screen_step_three(m) -> int:
+    "Get horizontal pixel screen coordinate for monitor three"
+    actual=steps_monitor_three[m.screen_step_three]
     return actual
 
 @mod.capture(rule="{user.screen_step_two_commandconquer}")
@@ -383,6 +452,11 @@ def screen_step_vertical(m) -> int:
 def screen_step_vertical_monitor_two(m) -> int:
     "Get vertical pixel screen coordinate"
     return steps_vertical_monitor_two[m.screen_step_vertical_monitor_two]    
+
+@mod.capture(rule="{user.screen_step_vertical_monitor_three}")
+def screen_step_vertical_monitor_three(m) -> int:
+    "Get vertical pixel screen coordinate"
+    return steps_vertical_monitor_three[m.screen_step_vertical_monitor_three]
 
 @mod.capture(rule="{user.is_second_monitor}")
 def is_second_monitor(m) -> bool:
