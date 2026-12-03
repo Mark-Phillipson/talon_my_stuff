@@ -34,6 +34,29 @@
 			"activityBarTop.activeBorder": "#e7e7e7",
 			"statusBar.inactiveBackground": "#113324"
 		},
-		"peacock.color": "#113324"
+		"peacock.color": "#113324",
+		"cursorless.hatEnablement.colors": {
+			"blue": true,
+			"green": true,
+			"red": true,
+			"pink": true,
+			"yellow": true,
+			"userColor1": true,
+			"userColor2": true,
+			"userColor3": true,
+			"userColor4": true
+		},
+		"cursorless.hatEnablement.shapes": {
+			"bolt": true,
+			"curve": true,
+			"fox": true,
+			"frame": true,
+			"play": true,
+			"wing": true,
+			"hole": true,
+			"ex": true,
+			"crosshairs": true,
+			"eye": true
+		}
 	}
 }
