@@ -9,6 +9,10 @@ _MONITOR_ONE_Y_OFFSET = 30
 _MONITOR_TWO_X_OFFSET = -4
 _MONITOR_TWO_Y_OFFSET = 50
 _MONITOR_THREE_Y_OFFSET = 50
+_GRID_LINE_COLOR = "777777"
+_LABEL_COLOR = "E6E6E6"
+_LABEL_OUTLINE_COLOR = "202020"
+_show_grid_lines = True
 
 
 def _letter_label(index: int) -> str:
@@ -30,45 +34,56 @@ def _evenly_spaced_positions(start: float, end: float, count: int):
     return [round(start + (step * index)) for index in range(count)]
 
 
-def _draw_screen_grid(canvas, screen, x_positions, y_positions, x_labels):
+def _draw_outlined_text(canvas, text: str, x: int, y: int):
+    canvas.paint.color = _LABEL_OUTLINE_COLOR
+    canvas.draw_text(text, x + 1, y + 1)
+    canvas.paint.color = _LABEL_COLOR
+    canvas.draw_text(text, x, y)
+
+
+def _draw_screen_grid(canvas, screen, x_positions, y_positions, x_labels, show_grid_lines):
     left = screen.x
     right = screen.x + screen.width
     top = screen.y
     bottom = screen.y + screen.height
 
-    canvas.paint.style = canvas.paint.Style.STROKE
-    canvas.paint.stroke_width = 1
-    canvas.paint.color = "44FF77"
-    for x in x_positions:
-        if left <= x <= right:
-            canvas.draw_line(x, top, x, bottom)
-    for y in y_positions:
-        if top <= y <= bottom:
-            canvas.draw_line(left, y, right, y)
+    if show_grid_lines:
+        canvas.paint.style = canvas.paint.Style.STROKE
+        canvas.paint.stroke_width = 1
+        canvas.paint.color = _GRID_LINE_COLOR
+        for x in x_positions:
+            if left <= x <= right:
+                canvas.draw_line(x, top, x, bottom)
+        for y in y_positions:
+            if top <= y <= bottom:
+                canvas.draw_line(left, y, right, y)
 
     canvas.paint.style = canvas.paint.Style.FILL
     canvas.paint.typeface = "Segoe UI"
     canvas.paint.textsize = 20
+    top_label_y = top + 22
+    bottom_label_y = bottom - 8
     for index, x in enumerate(x_positions):
         if not (left <= x <= right):
             continue
         if index >= len(x_labels):
             continue
         text = x_labels[index]
-        canvas.paint.color = "000000"
-        canvas.draw_text(text, x + 7, top + 23)
-        canvas.paint.color = "FFFFFF"
-        canvas.draw_text(text, x + 6, top + 22)
+        if not text:
+            continue
+        _draw_outlined_text(canvas, text, x + 6, top_label_y)
+        _draw_outlined_text(canvas, text, x + 6, bottom_label_y)
 
     canvas.paint.textsize = 18
     for index, y in enumerate(y_positions):
         if not (top <= y <= bottom):
             continue
         text = _letter_label(index)
-        canvas.paint.color = "000000"
-        canvas.draw_text(text, left + 9, y - 5)
-        canvas.paint.color = "FFFFFF"
-        canvas.draw_text(text, left + 8, y - 6)
+        left_label_x = left + 8
+        text_bounds = canvas.paint.measure_text(text)[1]
+        right_label_x = right - text_bounds.width - 8
+        _draw_outlined_text(canvas, text, left_label_x, y - 6)
+        _draw_outlined_text(canvas, text, right_label_x, y - 6)
 
 
 def _hide_grids():
@@ -85,7 +100,9 @@ def _hide_grids():
     _grid_canvases = {}
 
 
-def _show_grids():
+def _show_grids(show_grid_lines: bool):
+    global _show_grid_lines
+    _show_grid_lines = show_grid_lines
     _hide_grids()
 
     screens = sorted(ui.screens(), key=lambda screen: screen.x)
@@ -139,8 +156,8 @@ def _show_grids():
                 pass
 
         draw_callback = (
-            lambda x_positions=x_positions, y_positions=y_positions, x_labels=x_labels, screen=screen: (
-                lambda draw_canvas: _draw_screen_grid(draw_canvas, screen, x_positions, y_positions, x_labels)
+            lambda x_positions=x_positions, y_positions=y_positions, x_labels=x_labels, screen=screen, show_grid_lines=show_grid_lines: (
+                lambda draw_canvas: _draw_screen_grid(draw_canvas, screen, x_positions, y_positions, x_labels, show_grid_lines)
             )
         )()
         canvas.register("draw", draw_callback)
@@ -152,7 +169,14 @@ def _show_grids():
 class Actions:
     def monitor_reference_grid_show():
         """Show transparent coordinate reference grids on monitors one to three."""
-        _show_grids()
+        _show_grids(True)
+
+    def monitor_reference_labels_toggle():
+        """Toggle monitor coordinate labels only (without grid lines)."""
+        if _grid_canvases and not _show_grid_lines:
+            _hide_grids()
+            return
+        _show_grids(False)
 
     def monitor_reference_grid_hide():
         """Hide monitor coordinate reference grids."""
@@ -160,11 +184,11 @@ class Actions:
 
     def monitor_reference_grid_toggle():
         """Toggle monitor coordinate reference grids."""
-        if _grid_canvases:
+        if _grid_canvases and _show_grid_lines:
             _hide_grids()
             return
-        _show_grids()
+        _show_grids(True)
 
     def monitor_reference_grid_refresh():
         """Refresh monitor coordinate reference grids."""
-        _show_grids()
+        _show_grids(_show_grid_lines)

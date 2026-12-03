@@ -194,14 +194,10 @@ screen <user.number_key>+:
     user.grid_select_screen(2)
     user.grid_activate()
     user.grid_narrow_list(number_key_list)
-show monitor label grid:
-    user.monitor_reference_grid_show()
-hide monitor label grid:
-    user.monitor_reference_grid_hide()
+[toggle] [monitor] [label] coordinates:
+    user.monitor_reference_labels_toggle()
 [toggle] monitor [label] grid:
     user.monitor_reference_grid_toggle()
-refresh monitor label grid:
-    user.monitor_reference_grid_refresh()
 spin down: user.mouse_scroll_down_continuous()
 continuous: user.mouse_scroll_down_continuous()
 spin up: user.mouse_scroll_up_continuous()
