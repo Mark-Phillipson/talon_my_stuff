@@ -156,7 +156,11 @@ put <user.cursorless_target>:
     value = user.cursorless_get_text(cursorless_target, true)
     insert(value)
 
-toggle hats: user.vscode("cursorless.toggleDecorations")
+toggle hats:
+    user.vscode("cursorless.toggleDecorations")
+    sleep(100ms)
+    user.vscode("cursorless.recomputeDecorationStyles")
+refresh hats: user.vscode("cursorless.recomputeDecorationStyles")
 <user.formatters> {user.cursorless_reformat_action} <user.cursorless_target>:
     user.private_cursorless_reformat(cursorless_target, formatters)
 {user.search_engine} scout <user.cursorless_target>:

@@ -194,55 +194,34 @@ screen <user.number_key>+:
     user.grid_select_screen(2)
     user.grid_activate()
     user.grid_narrow_list(number_key_list)
-[toggle] monitor [label] grid: user.monitor_reference_grid_toggle()
-refresh monitor abel g id: :
-    er.monitor_reference_grid_refresh()
-
-in d wn: :
-    er.mouse_scroll_down_continuous()
-
-ntinuous: :
-    er.mouse_scroll_down_continuous()
-
-in u : :
-    er.mouse_scroll_up_continuous()
-
-d s op: :
-    er.mouse_scroll_stop()
-
-ll s op: :
-    er.mouse_scroll_stop()
-
-'ll s op: :
-    er.mouse_scroll_stop()
-
-ontext) | ( ighty) | ( ight c ick):
-:
-    er.tts("right clicking")
-
-    close zoom if open
-    acking.zoom_cancel()
-
-    use_click(1)
-
-    close the mouse grid if open
-    er.grid_close()
-
-ntext e it:
-:
-    use_click(1)
-
-    eep(100ms)
-
-    y(up)
-
-    eep(100ms)
-
-    y(enter)
-
-om o f: :
-    acking.zoom_cancel()
-
-arrot(tut):
-   mouse_click(0)
-   print("tut > parrot")
+show monitor label grid:
+    user.monitor_reference_grid_show()
+hide monitor label grid:
+    user.monitor_reference_grid_hide()
+[toggle] monitor [label] grid:
+    user.monitor_reference_grid_toggle()
+refresh monitor label grid:
+    user.monitor_reference_grid_refresh()
+spin down: user.mouse_scroll_down_continuous()
+continuous: user.mouse_scroll_down_continuous()
+spin up: user.mouse_scroll_up_continuous()
+and stop: user.mouse_scroll_stop()
+will stop: user.mouse_scroll_stop()
+we'll stop: user.mouse_scroll_stop()
+(context) | (righty) | (right click):
+    user.tts("right clicking")
+    # close zoom if open
+    tracking.zoom_cancel()
+    mouse_click(1)
+    # close the mouse grid if open
+    user.grid_close()
+context exit:
+    mouse_click(1)
+    sleep(100ms)
+    key(up)
+    sleep(100ms)
+    key(enter)
+zoom off: tracking.zoom_cancel()
+#parrot(tut):
+#    mouse_click(0)
+#    print("tut > parrot")
