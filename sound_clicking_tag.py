@@ -1,5 +1,6 @@
 from talon import Module
 
 mod = Module()
-# this declares a tag in the user namespace (i.e. 'user.sound_click')
-mod.tag("sound_clicks", desc="basic commands for working with mouse clicks, but triggered by a sound instead of a key press")
+# App contexts opt in with the tag; the mode provides a separate global enable switch.
+mod.tag("sound_clicks", desc="Enable pop-sound mouse clicking in this context")
+mod.mode("sound_clicks_enabled", "Temporarily enable pop-sound mouse clicking")
