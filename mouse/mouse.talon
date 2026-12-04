@@ -223,12 +223,12 @@ zoom off: tracking.zoom_cancel()
 #    print("tut > parrot")
 
 # Horizontal positioning commands for monitor three (720px-high display).
-apex <user.screen_step_three>:
+<user.screen_step_three> apex:
     mouse_move(screen_step_three, 5)
     mouse_click(0)
-ribbon <user.screen_step_three>:
+<user.screen_step_three> ribbon:
     mouse_move(screen_step_three, 80)
     mouse_click(0)
-(taskbar | task) <user.screen_step_three>:
+<user.screen_step_three> (taskbar | task):
     mouse_move(screen_step_three, 705)
     mouse_click(0)
