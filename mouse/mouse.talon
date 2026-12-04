@@ -229,6 +229,6 @@ apex <user.screen_step_three>:
 ribbon <user.screen_step_three>:
     mouse_move(screen_step_three, 80)
     mouse_click(0)
-<user.screen_step_three> (taskbar | task):
+(taskbar | task) <user.screen_step_three>:
     mouse_move(screen_step_three, 1030)
     mouse_click(0)
