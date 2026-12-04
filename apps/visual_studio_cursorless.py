@@ -4,7 +4,7 @@ Requires the community repository (command client) and cursorless-talon. Spoken 
 alphabet, and hat colour/shape names all come from your existing Cursorless setup.
 """
 
-from talon import Context, Module
+from talon import Context, Module, actions
 
 mod = Module()
 ctx = Context()
@@ -27,3 +27,7 @@ class UserActions:
     def command_server_directory() -> str:
         # Must match the directory created by the Visual Studio extension.
         return "visual-studio-command-server"
+
+    def trigger_command_server_command_execution():
+        # Keep this in sync with the RunTalonCommand binding in Commands.vsct.
+        actions.key("ctrl-alt-shift-v")
