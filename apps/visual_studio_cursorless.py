@@ -31,3 +31,7 @@ class UserActions:
     def trigger_command_server_command_execution():
         # Keep this in sync with the RunTalonCommand binding in Commands.vsct.
         actions.key("ctrl-alt-shift-v")
+        # Some Visual Studio keyboard schemes expose the documented F17 binding
+        # instead of, or alongside, the physical Ctrl+Alt+Shift+V binding.
+        actions.sleep("50ms")
+        actions.key("ctrl-shift-f17")

@@ -1,4 +1,9 @@
-app: visual_studio_cursorless
+os: windows
+app: remote_desktop_connection
+app: mstsc.exe
+app: visual_studio
+app: devenv.exe
+
 -
 
 # Cursorless commands such as "take blue air" come from cursorless-talon itself.

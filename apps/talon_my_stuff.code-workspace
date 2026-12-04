@@ -35,6 +35,17 @@
 			"statusBar.inactiveBackground": "#113324"
 		},
 		"peacock.color": "#113324",
+		"cursorless.hatSizeAdjustment": 55,
+		"cursorless.hatVerticalOffset": 5,
+		"cursorless.colors.dark": {
+			"blue": "#00a8ec",
+			"green": "#7dc623",
+			"red": "#DC143C",
+			"pink": "#FF69B4",
+			"userColor2": "#FFA500",
+			"userColor1": "#00FFFF",
+			"yellow": "#FFFF00"
+		},
 		"cursorless.hatEnablement.colors": {
 			"blue": true,
 			"green": true,
