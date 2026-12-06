@@ -226,7 +226,7 @@ class Actions:
         if send_keys_value:
             actions.insert(send_keys_value)
 
-    def insert_snippet_for(language: str, category: str, display_name: str):
+    def insert_snippet_for(language: str, category: str, display_name: str) -> bool:
         """Resolve a complete language/category/display-name phrase in the database."""
         try:
             rows = _query(
