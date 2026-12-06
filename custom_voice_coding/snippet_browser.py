@@ -149,14 +149,14 @@ async def _render(ui):
     ui.label("Navigation: 'snippets back', 'snippets languages', 'snippets close'.")
 
 
-def _ensure_window():
-    global _window
-    if _window is None:
-        _window = Window()
-        _window.set_title("VoiceLauncher Snippet Browser")
-        _window.set_resizable(True)
-        _window.set_content(_render)
-    return _window
+def _create_window():
+    """Create a fresh window and register its renderer before it is shown."""
+    window = Window()
+    window.set_title("VoiceLauncher Snippet Browser")
+    window.set_resizable(True)
+    # Talon requires content to be assigned before the first show().
+    window.set_content(_render)
+    return window
 
 
 @mod.action_class
@@ -165,9 +165,12 @@ class Actions:
         """Open the snippet browser at the language list."""
         try:
             _show_languages()
-            window = _ensure_window()
-            window.show()
-            window.focus()
+            # Always create a fresh, fully configured window. This avoids
+            # retaining a stale egui Window after a Talon module reload.
+            global _window
+            _window = _create_window()
+            _window.show()
+            _window.focus()
         except Exception as error:
             actions.app.notify(f"Could not open snippet browser: {error}")
 
