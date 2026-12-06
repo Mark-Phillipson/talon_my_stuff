@@ -7,7 +7,11 @@ import egui
 from talon import Context, Module, actions
 from talon.egui import Window
 
-from . import database_snippets as snippets
+try:
+    from . import database_snippets as snippets
+except ImportError:
+    # Talon installations may load this folder directly rather than as a package.
+    import database_snippets as snippets
 
 mod = Module()
 mod.list("snippet_browser_item", desc="The currently displayed snippet browser entries")
