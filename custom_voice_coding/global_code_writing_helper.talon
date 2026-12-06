@@ -15,17 +15,17 @@ search list <user.text>: user.run_application_voice_admin_windows_forms(text)
 
 # Database-backed IntelliSense snippets:
 # Direct form: "snip folder desktop" (Not Applicable language).
-# Staged form: "C sharp category", then "C sharp Functions", then the display name.
 snip {user.snippet_category} {user.snippet_display_name}:
     user.insert_snippet_for("Not Applicable", snippet_category, snippet_display_name)
 {user.snippet_language} {user.snippet_category} {user.snippet_display_name}:
     user.insert_snippet_for(snippet_language, snippet_category, snippet_display_name)
-{user.snippet_language} category:
-    user.load_snippet_categories(snippet_language)
-{user.snippet_language} {user.snippet_language_category}:
-    user.load_snippet_values(snippet_language, snippet_language_category)
-{user.snippet_display_value}:
-    user.insert_snippet_value(snippet_display_value)
+
+# Browse languages, categories and commands in the Talon egui window.
+browse snippets: user.show_snippet_browser()
+snippets back: user.snippet_browser_back()
+snippets languages: user.snippet_browser_languages()
+snippets close: user.hide_snippet_browser()
+snippet {user.snippet_browser_item}: user.snippet_browser_select(snippet_browser_item)
 
 launch {user.launcher_category}:
     user.run_application_voice_admin_windows_forms_launcher(launcher_category)
