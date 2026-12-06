@@ -29,13 +29,6 @@ mouse last position:
     mouse_coordinates = clip.text()
     user.move_mouse_from_string(mouse_coordinates)
 talon lists show [<user.text>]: user.show_talon_lists(user.text or "")
-snip folder local documents: insert("C:\\Users\\MPhil\\Documents")
-snip folder downloads: insert("C:\\Users\\MPhil\\Downloads")
-snip folder pictures: insert("C:\\Users\\MPhil\\OneDrive\\Pictures")
-snip folder one drive documents: insert("C:\\Users\\MPhil\\OneDrive\\Documents")
-snip folder desktop: insert("C:\\Users\\MPhil\\Desktop")
-snip folder desktop pictures: insert("C:\\DesktopPictures")
-snip folder repose: insert("C:\\Users\\MPhil\\source\\repos")
 start twitch bot:
     user.system_command("c:/Users/MPhil/source/repos/TwitchBot01/launch-bot.bat")
 position: user.move_cursor_to_gaze_point()
