@@ -249,12 +249,14 @@ class Actions:
             )
             if rows:
                 actions.insert(rows[0][0])
-            else:
-                actions.app.notify(
-                    f"No snippet found for {language}, {category}, {display_name}."
-                )
+                return True
+            actions.app.notify(
+                f"No snippet found for {language}, {category}, {display_name}."
+            )
+            return False
         except Exception as error:
             _notify_error(error)
+            return False
 
 
 # Populate the language vocabulary when this module loads.
