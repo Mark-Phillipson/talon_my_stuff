@@ -61,12 +61,16 @@ def _set_list(name, values):
     mapping = {}
     for label, value in values:
         spoken = _spoken_form(label)
-        if not spoken:
-            continue
-        if spoken in mapping and mapping[spoken] != value:
-            print(f"Skipping ambiguous Talon alias {spoken!r} in {name!r}")
-            continue
-        mapping[spoken] = value
+        aliases = [spoken] if spoken else []
+        # C# is commonly transcribed inconsistently by speech engines.
+        # Keep the natural "c sharp" form and also accept "see sharp".
+        if str(value).strip().casefold() == "c#":
+            aliases.append("see sharp")
+        for alias in aliases:
+            if alias in mapping and mapping[alias] != value:
+                print(f"Skipping ambiguous Talon alias {alias!r} in {name!r}")
+                continue
+            mapping[alias] = value
     ctx.lists[f"user.{name}"] = mapping
 
 
