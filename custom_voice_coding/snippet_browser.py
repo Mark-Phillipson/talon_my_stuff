@@ -115,47 +115,51 @@ def _select(value):
 
 async def _render(ui):
     global _level
-    ui.label("VoiceLauncher Snippet Browser")
-    ui.add_space(8)
-    if _level == "languages":
-        ui.label("Choose a language")
-    elif _level == "categories":
-        ui.label(f"Language: {_language}")
-    else:
-        ui.label(f"{_language}  /  {_category}")
-    ui.add_space(10)
-    ui.separator()
-    ui.add_space(8)
-
+    # Add a consistent left inset around the entire browser contents.
     async with ui.horizontal():
-        if _level != "languages" and ui.button("← Back").clicked():
-            if _level == "commands":
-                _level = "categories"
-                _set_items(_categories(_language))
+        ui.add_space(16)
+        async with ui.vertical():
+            ui.label("VoiceLauncher Snippet Browser")
+            ui.add_space(8)
+            if _level == "languages":
+                ui.label("Choose a language")
+            elif _level == "categories":
+                ui.label(f"Language: {_language}")
             else:
-                _show_languages()
-        if _level != "languages" and ui.button("Languages").clicked():
-            _show_languages()
-        if ui.button("Close").clicked():
-            hide_snippet_browser()
+                ui.label(f"{_language}  /  {_category}")
+            ui.add_space(10)
+            ui.separator()
+            ui.add_space(8)
 
-    ui.add_space(8)
-    ui.separator()
-    ui.add_space(8)
-    if not _items:
-        ui.label("No entries were found at this level.")
-    else:
-        async with egui.ScrollArea.vertical().max_height(760).show() as scroll_ui:
-            for label, value in _items:
-                if scroll_ui.button(label).clicked():
-                    _select(value)
-                scroll_ui.add_space(6)
-    ui.add_space(8)
-    ui.separator()
-    ui.add_space(8)
-    ui.label("Voice: say 'snippet' followed by an entry name.")
-    ui.add_space(4)
-    ui.label("Navigation: 'snippets back', 'snippets languages', 'snippets close'.")
+            async with ui.horizontal():
+                if _level != "languages" and ui.button("← Back").clicked():
+                    if _level == "commands":
+                        _level = "categories"
+                        _set_items(_categories(_language))
+                    else:
+                        _show_languages()
+                if _level != "languages" and ui.button("Languages").clicked():
+                    _show_languages()
+                if ui.button("Close").clicked():
+                    hide_snippet_browser()
+
+            ui.add_space(8)
+            ui.separator()
+            ui.add_space(8)
+            if not _items:
+                ui.label("No entries were found at this level.")
+            else:
+                async with egui.ScrollArea.vertical().max_height(760).show() as scroll_ui:
+                    for label, value in _items:
+                        if scroll_ui.button(label).clicked():
+                            _select(value)
+                        scroll_ui.add_space(6)
+            ui.add_space(8)
+            ui.separator()
+            ui.add_space(8)
+            ui.label("Voice: say 'snippet' followed by an entry name.")
+            ui.add_space(4)
+            ui.label("Navigation: 'snippets back', 'snippets languages', 'snippets close'.")
 
 
 def _create_window():
@@ -166,7 +170,7 @@ def _create_window():
     display = screen.main()
     width = min(460, display.width * 0.34)
     height = display.height * 0.84
-    x = display.x + display.width * 0.55
+    x = display.x + display.width * 0.55 + 400
     y = display.y + display.height * 0.08
     rect = display.rect.copy()
     rect.left = x
