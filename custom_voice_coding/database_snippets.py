@@ -10,7 +10,7 @@ import sqlite3
 import unicodedata
 from contextlib import closing
 
-from talon import Context, Module, actions
+from talon import Context, Module, actions, clip
 
 mod = Module()
 mod.list("snippet_display_value", desc="Snippets available for the selected language and category")
@@ -193,6 +193,16 @@ def _load_snippets(language, category):
     _set_list("snippet_display_value", list(snippets.items()))
 
 
+
+def _restore_snippet_target():
+    """Return focus to the application that was active before the browser opened."""
+    try:
+        actions.user.restore_snippet_target()
+    except Exception:
+        # Direct snippet commands also work when the browser has never been opened.
+        pass
+
+
 @mod.action_class
 class Actions:
     def load_snippet_categories(language: str):
@@ -224,6 +234,7 @@ class Actions:
     def insert_snippet_value(send_keys_value: str):
         """Insert the configured SendKeys_Value for the staged snippet selection."""
         if send_keys_value:
+            _restore_snippet_target()
             actions.insert(send_keys_value)
 
     def insert_snippet_for(language: str, category: str, display_name: str) -> bool:
@@ -248,9 +259,9 @@ class Actions:
                 (language, category, CATEGORY_TYPE, display_name),
             )
             if rows:
+                _restore_snippet_target()
                 actions.insert(rows[0][0])
-                # Also dismiss the browser when a direct phrase is used while
-                # it is open. Ignore the action if the browser module is absent.
+                # Dismiss the browser after insertion, if it is open.
                 try:
                     actions.user.hide_snippet_browser()
                 except Exception:
@@ -263,6 +274,42 @@ class Actions:
         except Exception as error:
             _notify_error(error)
             return False
+
+
+    def copy_snippet_for(language: str, category: str, display_name: str):
+        """Copy a snippet's configured SendKeys_Value without typing it."""
+        try:
+            rows = _query(
+                """
+                SELECT ci.SendKeys_Value
+                FROM CustomIntelliSense AS ci
+                INNER JOIN Languages AS l ON l.ID = ci.LanguageID
+                INNER JOIN Categories AS c ON c.ID = ci.CategoryID
+                WHERE l.Active = 1
+                  AND l.Language = ?
+                  AND c.Category = ?
+                  AND c.Category_Type = ?
+                  AND ci.Display_Value = ?
+                  AND ci.SendKeys_Value IS NOT NULL
+                  AND TRIM(ci.SendKeys_Value) <> ''
+                ORDER BY ci.ID
+                LIMIT 1
+                """,
+                (language, category, CATEGORY_TYPE, display_name),
+            )
+            if not rows:
+                actions.app.notify(
+                    f"No snippet found for {language}, {category}, {display_name}."
+                )
+                return
+            clip.set_text(rows[0][0])
+            try:
+                actions.user.hide_snippet_browser()
+            except Exception:
+                pass
+            actions.app.notify(f"Copied snippet: {display_name}")
+        except Exception as error:
+            _notify_error(error)
 
 
 # Populate the language vocabulary when this module loads.
