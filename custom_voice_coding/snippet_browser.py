@@ -158,6 +158,8 @@ async def _render(ui):
                     scroll_ui.add_space(16)
                     if scroll_ui.button(label).clicked():
                         _select(value)
+                    if _level == "commands" and scroll_ui.button("Copy").clicked():
+                        actions.user.copy_snippet_for(_language, _category, value)
                 scroll_ui.add_space(6)
 
     ui.add_space(8)
@@ -246,5 +248,7 @@ class Actions:
 
 
 def hide_snippet_browser():
+    global _target_window
     if _window:
         _window.hide()
+    _target_window = None
