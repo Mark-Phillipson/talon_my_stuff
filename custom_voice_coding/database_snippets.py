@@ -10,8 +10,6 @@ import sqlite3
 from talon import Context, Module, actions
 
 mod = Module()
-mod.list("snippet_language", desc="Languages with active IntelliSense snippets")
-mod.list("snippet_category", desc="Categories available for the selected language")
 mod.list("snippet_display_value", desc="Snippets available for the selected language and category")
 
 ctx = Context()
