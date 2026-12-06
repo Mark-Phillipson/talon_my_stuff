@@ -69,12 +69,24 @@ local VoiceLauncher SQLite database by `custom_voice_coding/database_snippets.py
 The database is opened read-only at
 `%APPDATA%\\VoiceLauncher\\voicelauncher.db`.
 
-Voice workflow:
-- Say `C sharp category` to load categories containing active IntelliSense snippets for C sharp.
-- Say `C sharp Functions` to load snippet display names for that language and category.
-- Say the snippet display name to insert its configured `SendKeys_Value`.
+Voice workflows:
+- Direct: say `snip folder desktop` to resolve language, category, and display name in one phrase.
+- Staged: say `C sharp category` to load categories for C sharp; then say `C sharp Functions` to load display names for that language/category; finally say the display name to insert its configured `SendKeys_Value`.
 
-The language is repeated with the category intentionally, so the second-stage
-selection is unambiguous. Lists are refreshed when each stage is selected; restart
-or reload Talon after pulling changes. The existing `Snip` spoken shortcut is
-retained for the database language `Not Applicable`.
+The language is repeated with the category intentionally, so the staged
+selection is unambiguous. Direct commands use global category/display-name
+vocabularies and resolve the complete triple against the database. Lists are
+loaded on Talon startup and the staged lists are refreshed at each selection;
+restart or reload Talon after pulling changes. The existing `Snip` spoken
+shortcut is retained for the database language `Not Applicable`.
+
+Basic validation after pulling:
+1. Confirm the database exists at the path above and contains active language,
+   IntelliSense Command category, display-name, and send-keys records.
+2. Reload Talon and confirm a known direct phrase such as `snip folder desktop`
+   inserts the matching database `SendKeys_Value`.
+3. Say `C sharp category`, then a category such as `C sharp Functions`, and
+   confirm only matching display names are recognized and insert the expected
+   `SendKeys_Value`.
+4. Add or rename a test item in VoiceLauncher, reload Talon, and confirm the
+   updated vocabulary is available.
