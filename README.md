@@ -60,3 +60,21 @@ Author
 Mark Phillipson — personal Talon customisations and helpers.
 
 
+
+
+Database-backed IntelliSense snippets
+-------------------------------------
+The snippet language, category, and display-name vocabularies are loaded from the
+local VoiceLauncher SQLite database by `custom_voice_coding/database_snippets.py`.
+The database is opened read-only at
+`%APPDATA%\\VoiceLauncher\\voicelauncher.db`.
+
+Voice workflow:
+- Say `C sharp category` to load categories containing active IntelliSense snippets for C sharp.
+- Say `C sharp Functions` to load snippet display names for that language and category.
+- Say the snippet display name to insert its configured `SendKeys_Value`.
+
+The language is repeated with the category intentionally, so the second-stage
+selection is unambiguous. Lists are refreshed when each stage is selected; restart
+or reload Talon after pulling changes. The existing `Snip` spoken shortcut is
+retained for the database language `Not Applicable`.
