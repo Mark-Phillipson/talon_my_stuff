@@ -152,9 +152,9 @@ async def _render(ui):
 def _create_window():
     """Create a fresh window and register its renderer before it is shown."""
     window = Window()
-    window.set_title("VoiceLauncher Snippet Browser")
-    window.set_resizable(True)
-    # Talon requires content to be assigned before the first show().
+    # Configure the documented Window attributes before registering content.
+    window.title = "VoiceLauncher Snippet Browser"
+    window.resizable = True
     window.set_content(_render)
     return window
 
