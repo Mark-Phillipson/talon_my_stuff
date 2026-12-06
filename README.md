@@ -71,13 +71,11 @@ The database is opened read-only at
 
 Voice workflows:
 - Direct: say `snip folder desktop` to resolve language, category, and display name in one phrase.
-- Staged: say `C sharp category` to load categories for C sharp; then say `C sharp Functions` to load display names for that language/category; finally say the display name to insert its configured `SendKeys_Value`.
+- Browse: say `browse snippets`, select a language, then a category, then a display name. Use the navigation commands documented below to move backwards.
 
-The language is repeated with the category intentionally, so the staged
-selection is unambiguous. Direct commands use global category/display-name
-vocabularies and resolve the complete triple against the database. Lists are
-loaded on Talon startup and the staged lists are refreshed at each selection;
-restart or reload Talon after pulling changes. The existing `Snip` spoken
+Direct commands resolve the complete language/category/display-name triple
+against the database. The browser refreshes its lists from the same database
+when opened. Restart or reload Talon after pulling changes. The `snip` spoken
 shortcut is retained for the database language `Not Applicable`.
 
 Basic validation after pulling:
@@ -119,4 +117,4 @@ active-language/category filtering as the direct snippet commands.
 
 ### Voice feedback for database-backed snippets
 
-The database language `Not Applicable` is also exposed to Talon as the spoken alias `snip`, so direct commands can use forms such as `snip folder desktop`. Selecting a language with `<language> category` loads its categories and displays a Talon notification listing them. Selecting `<language> <category>` loads the snippet display names and displays a notification listing them. Speaking a listed display name inserts its configured `SendKeys_Value`.
+The database language `Not Applicable` is also exposed to Talon as the spoken alias `snip`, so direct commands can use forms such as `snip folder desktop`. The egui browser displays languages, categories and command display names; its entries can be selected by voice or by clicking their on-screen buttons.
