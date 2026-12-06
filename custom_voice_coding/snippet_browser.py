@@ -104,8 +104,9 @@ def _select(value):
         _level = "commands"
         _set_items(_commands(_language, _category))
     elif _level == "commands":
-        actions.user.insert_snippet_for(_language, _category, value)
-        hide_snippet_browser()
+        inserted = actions.user.insert_snippet_for(_language, _category, value)
+        if inserted:
+            hide_snippet_browser()
 
 
 async def _render(ui):
