@@ -31,8 +31,12 @@ def _set_items(items):
     mapping = {}
     for label, value in _items:
         alias = snippets._spoken_form(label)
-        if alias and alias not in mapping:
-            mapping[alias] = value
+        aliases = [alias] if alias else []
+        if str(value).strip().casefold() == "c#":
+            aliases.append("see sharp")
+        for spoken_alias in aliases:
+            if spoken_alias and spoken_alias not in mapping:
+                mapping[spoken_alias] = value
     if _level == "languages" and any(value == "Not Applicable" for value in mapping.values()):
         mapping["snip"] = "Not Applicable"
     ctx.lists["user.snippet_browser_item"] = mapping
