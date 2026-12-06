@@ -109,6 +109,7 @@ def _select(value):
 
 
 async def _render(ui):
+    global _level
     ui.label("VoiceLauncher Snippet Browser")
     if _level == "languages":
         ui.label("Choose a language")
@@ -121,7 +122,6 @@ async def _render(ui):
     async with ui.horizontal():
         if _level != "languages" and ui.button("← Back").clicked():
             if _level == "commands":
-                global _level
                 _level = "categories"
                 _set_items(_categories(_language))
             else:
