@@ -169,7 +169,7 @@ def _create_window():
     height = display.height * 0.84
     x = display.x + display.width * 0.55
     y = display.y + display.height * 0.08
-    window.rect = skia.Rect.MakeXYWH(x, y, width, height)
+    window.rect = skia.Rect.MakeLTRB(x, y, x + width, y + height)
 
     # Configure the documented Window attributes before registering content.
     window.title = "VoiceLauncher Snippet Browser"
