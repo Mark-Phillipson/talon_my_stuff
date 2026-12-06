@@ -149,7 +149,7 @@ async def _render(ui):
             if not _items:
                 ui.label("No entries were found at this level.")
             else:
-                async with egui.ScrollArea.vertical().show() as scroll_ui:
+                async with egui.ScrollArea.vertical().auto_shrink(False).show() as scroll_ui:
                     for label, value in _items:
                         if scroll_ui.button(label).clicked():
                             _select(value)
