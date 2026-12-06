@@ -249,6 +249,12 @@ class Actions:
             )
             if rows:
                 actions.insert(rows[0][0])
+                # Also dismiss the browser when a direct phrase is used while
+                # it is open. Ignore the action if the browser module is absent.
+                try:
+                    actions.user.hide_snippet_browser()
+                except Exception:
+                    pass
                 return True
             actions.app.notify(
                 f"No snippet found for {language}, {category}, {display_name}."
