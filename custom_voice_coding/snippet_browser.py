@@ -162,7 +162,7 @@ async def _render(ui):
                     scroll_ui.add_space(16)
                     # Use explicit RichText sizing for the main entries so
                     # languages, categories and display values are easier to read.
-                    if scroll_ui.button(egui.RichText.new(label).size(18)).clicked():
+                    if scroll_ui.button(label).clicked():
                         _select(value)
                     if _level == "commands" and scroll_ui.button("Copy").clicked():
                         actions.user.copy_snippet_for(_language, _category, value)
