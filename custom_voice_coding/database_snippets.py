@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import sqlite3
 import unicodedata
+from contextlib import closing
 
 from talon import Context, Module, actions
 
@@ -32,7 +33,9 @@ def _connect():
 
 
 def _query(sql, parameters=()):
-    with _connect() as connection:
+    # sqlite3's connection context manager handles transactions, not closing.
+    # Explicitly close each short-lived read-only connection.
+    with closing(_connect()) as connection:
         return connection.execute(sql, parameters).fetchall()
 
 
@@ -94,9 +97,6 @@ def _load_languages():
         (CATEGORY_TYPE,),
     )
     languages = [(row[0], row[0]) for row in rows if row[0]]
-    # Retain the historic spoken shortcut for the Not Applicable language.
-    if any(value == "Not Applicable" for _, value in languages):
-        languages.append(("Snip", "Not Applicable"))
     _set_list("snippet_language", languages)
     _load_all_categories()
     _load_all_display_names()
