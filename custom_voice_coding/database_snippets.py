@@ -168,7 +168,7 @@ class Actions:
         """Load categories for a spoken VoiceLauncher language."""
         try:
             _load_categories(language)
-            categories = ctx.lists.get("user.snippet_category", {})
+            categories = ctx.lists.get("user.snippet_language_category", {})
             if not categories:
                 actions.app.notify(f"No snippet categories found for {language}.")
         except Exception as error:
