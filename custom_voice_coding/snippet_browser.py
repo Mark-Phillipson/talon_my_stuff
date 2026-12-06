@@ -222,6 +222,18 @@ class Actions:
         """Hide the snippet browser without losing its current position."""
         hide_snippet_browser()
 
+    def restore_snippet_target():
+        """Restore the application window that was active before browsing snippets."""
+        global _target_window
+        target = _target_window
+        _target_window = None
+        if target:
+            try:
+                target.focus()
+                actions.sleep("100ms")
+            except Exception as error:
+                actions.app.notify(f"Could not restore the previous application: {error}")
+
     def snippet_browser_back():
         """Move up one level in the snippet browser."""
         global _level
