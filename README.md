@@ -90,3 +90,10 @@ Basic validation after pulling:
    `SendKeys_Value`.
 4. Add or rename a test item in VoiceLauncher, reload Talon, and confirm the
    updated vocabulary is available.
+
+
+The legacy hard-coded `snip folder ...` commands have been removed from
+`core/global.talon`; those phrases now resolve through the database-backed
+language/category/display-name grammar. Database labels are converted into
+Talon-safe spoken aliases (for example, punctuation and digits are spoken as
+words) while the original database value remains the value inserted.
