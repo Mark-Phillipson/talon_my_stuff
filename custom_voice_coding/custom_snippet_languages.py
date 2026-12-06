@@ -3,3 +3,4 @@ from talon import Module
 
 mod = Module()
 mod.list("snippet_language", desc="Languages with active IntelliSense snippets")
+
