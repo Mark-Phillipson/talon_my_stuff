@@ -1,0 +1,156 @@
+"""Database-backed Talon lists for VoiceLauncher IntelliSense snippets.
+
+The VoiceLauncher database is queried read-only. Lists are refreshed when a
+language/category is selected so edits made in VoiceLauncher are picked up
+without maintaining duplicate lists in this repository.
+"""
+from pathlib import Path
+import sqlite3
+
+from talon import Context, Module, actions
+
+mod = Module()
+mod.list("snippet_language", desc="Languages with active IntelliSense snippets")
+mod.list("snippet_category", desc="Categories available for the selected language")
+mod.list("snippet_display_value", desc="Snippets available for the selected language and category")
+
+ctx = Context()
+DATABASE_PATH = (
+    Path.home() / "AppData" / "Roaming" / "VoiceLauncher" / "voicelauncher.db"
+)
+CATEGORY_TYPE = "IntelliSense Command"
+
+
+def _connect():
+    """Open the user's VoiceLauncher database without allowing writes."""
+    if not DATABASE_PATH.is_file():
+        raise FileNotFoundError(f"VoiceLauncher database not found: {DATABASE_PATH}")
+    uri = DATABASE_PATH.resolve().as_uri() + "?mode=ro"
+    return sqlite3.connect(uri, uri=True, timeout=5)
+
+
+def _query(sql, parameters=()):
+    with _connect() as connection:
+        return connection.execute(sql, parameters).fetchall()
+
+
+def _set_list(name, values):
+    # A Talon list is a mapping of spoken form to the value passed to the action.
+    ctx.lists[f"user.{name}"] = {str(spoken): value for spoken, value in values}
+
+
+def _notify_error(error):
+    message = f"Could not load VoiceLauncher snippets: {error}"
+    print(message)
+    try:
+        actions.app.notify(message)
+    except Exception:
+        pass
+
+
+def _load_languages():
+    rows = _query(
+        """
+        SELECT DISTINCT l.Language
+        FROM CustomIntelliSense AS ci
+        INNER JOIN Languages AS l ON l.ID = ci.LanguageID
+        INNER JOIN Categories AS c ON c.ID = ci.CategoryID
+        WHERE l.Active = 1
+          AND c.Category_Type = ?
+          AND ci.Display_Value IS NOT NULL
+          AND TRIM(ci.Display_Value) <> ''
+          AND ci.SendKeys_Value IS NOT NULL
+          AND TRIM(ci.SendKeys_Value) <> ''
+        ORDER BY l.Language COLLATE NOCASE
+        """,
+        (CATEGORY_TYPE,),
+    )
+    languages = [(row[0], row[0]) for row in rows if row[0]]
+    # Retain the historic spoken shortcut for the Not Applicable language.
+    if any(value == "Not Applicable" for _, value in languages):
+        languages.append(("Snip", "Not Applicable"))
+    _set_list("snippet_language", languages)
+
+
+def _load_categories(language):
+    rows = _query(
+        """
+        SELECT DISTINCT c.Category
+        FROM CustomIntelliSense AS ci
+        INNER JOIN Languages AS l ON l.ID = ci.LanguageID
+        INNER JOIN Categories AS c ON c.ID = ci.CategoryID
+        WHERE l.Active = 1
+          AND l.Language = ?
+          AND c.Category_Type = ?
+          AND ci.Display_Value IS NOT NULL
+          AND TRIM(ci.Display_Value) <> ''
+          AND ci.SendKeys_Value IS NOT NULL
+          AND TRIM(ci.SendKeys_Value) <> ''
+        ORDER BY c.Category COLLATE NOCASE
+        """,
+        (language, CATEGORY_TYPE),
+    )
+    _set_list("snippet_category", [(row[0], row[0]) for row in rows if row[0]])
+
+
+def _load_snippets(language, category):
+    rows = _query(
+        """
+        SELECT ci.Display_Value, ci.SendKeys_Value
+        FROM CustomIntelliSense AS ci
+        INNER JOIN Languages AS l ON l.ID = ci.LanguageID
+        INNER JOIN Categories AS c ON c.ID = ci.CategoryID
+        WHERE l.Active = 1
+          AND l.Language = ?
+          AND c.Category = ?
+          AND c.Category_Type = ?
+          AND ci.Display_Value IS NOT NULL
+          AND TRIM(ci.Display_Value) <> ''
+          AND ci.SendKeys_Value IS NOT NULL
+          AND TRIM(ci.SendKeys_Value) <> ''
+        ORDER BY ci.Display_Value COLLATE NOCASE
+        """,
+        (language, category, CATEGORY_TYPE),
+    )
+    # Duplicate display names cannot be distinguished by a Talon list. Keep
+    # the first value deterministically rather than silently changing it.
+    snippets = {}
+    for display_value, send_keys_value in rows:
+        snippets.setdefault(display_value, send_keys_value)
+    _set_list("snippet_display_value", list(snippets.items()))
+
+
+@mod.action_class
+class Actions:
+    def load_snippet_categories(language: str):
+        """Load categories for a spoken VoiceLauncher language."""
+        try:
+            _load_categories(language)
+            categories = ctx.lists.get("user.snippet_category", {})
+            if not categories:
+                actions.app.notify(f"No snippet categories found for {language}.")
+        except Exception as error:
+            _notify_error(error)
+
+    def load_snippet_values(language: str, category: str):
+        """Load snippet display names for a language and category."""
+        try:
+            _load_snippets(language, category)
+            snippets = ctx.lists.get("user.snippet_display_value", {})
+            if not snippets:
+                actions.app.notify(f"No snippets found for {language}, {category}.")
+        except Exception as error:
+            _notify_error(error)
+
+    def insert_snippet_value(send_keys_value: str):
+        """Insert the configured SendKeys_Value for the selected snippet."""
+        if send_keys_value:
+            actions.insert(send_keys_value)
+
+
+# Populate the language vocabulary when this module loads.
+try:
+    _load_languages()
+except Exception as error:
+    _set_list("snippet_language", [("Snip", "Not Applicable")])
+    _notify_error(error)
