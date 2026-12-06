@@ -1,81 +1,8 @@
-from talon import Module, Context
+"""Snippet categories are populated dynamically by database_snippets.py.
+
+This module remains as a compatibility shim for the existing Talon list name.
+"""
+from talon import Module
 
 mod = Module()
-mod.list("snippet_category", desc="Custom Snippet Categories")
-
-ctx_default = Context()
-ctx_default.lists["user.snippet_category"] = {
-"Access":"Access",
-"Action Filters":"Action Filters",
-"Action":"Action",
-"ActiveX Data Objects":"ActiveX Data Objects",
-"Attributes":"Attributes",
-"Bald Bearded Builder":"Bald Bearded Builder",
-"Blocks":"Blocks",
-"C# Fritz":"C# Fritz",
-"ClarkIO":"ClarkIO",
-"Class":"Class",
-"Code":"Code",
-"CodeRushed":"CodeRushed",
-"Commands":"Commands",
-"Customize":"Customize",
-"Slash Commands":"Slash Commands",
-"Computer Names":"Computer Names",
-"Contacts":"Contacts",
-"Connection Strings":"Connection Strings",
-"Cursorless":"Cursorless",
-"Data Access Objects":"Data Access Objects",
-"Data Annotations":"Data Annotations",
-"Data Definition Language":"Data Definition Language",
-"Database Names":"Database Names",
-"Date Functions":"Date Functions",
-"DB Contexts":"DB Contexts",
-"Dev Folders":"Dev Folders",
-"Domain Functions":"Domain Functions",
-"Dragon":"Dragon",
-"DSN Files":"DSN Files",
-"File Extensions":"File Extensions",
-"Files":"Files",
-"Fluent API":"Fluent API",
-"Folder Navigation":"Folder Navigation",
-"Folders":"Folders",
-"Functions":"Functions",
-"Hypertext Helper":"Hypertext Helper",
-"Language Integrated Query":"Language Integrated Query",
-"Logical Functions":"Logical Functions",
-"Migration Commands":"Migration Commands",
-"No Longer Used":"No Longer Used",
-"NPM Commands":"NPM Commands",
-"Open Forms":"Open Forms",
-"Open Objects":"Open Objects",
-"Operators":"Operators",
-"Passwords":"Passwords",
-"Place Names": "Place Names",
-"Property":"Property",
-"Regular Expressions":"Regular Expressions",
-"Return":"Return",
-"Sample Data":"Sample Data",
-"Select":"Select",
-"Server Names":"Server Names",
-"Snippet":"Snippet",
-"Staging Servers":"Staging Servers",
-"Statements":"Statements",
-"String Functions":"String Functions",
-"Structured Query Language":"Structured Query Language",
-"System Command":"System Command",
-"Tag Helper":"Tag Helper",
-"Tags":"Tags",
-"Tags Secondary":"Tags Secondary",
-"Text":"Text",
-"Transitions and Transformation":"Transitions and Transformation",
-"URLs":"URLs",
-"Useful Functions":"Useful Functions",
-"Useful Sub Routines":"Useful Sub Routines",
-"Usernames":"Usernames",
-"VBA":"VBA",
-"Value":"Value",
-"Words":"Words",
-"Web Links":"Web Links",
-
-}
-
+mod.list("snippet_category", desc="Categories available for the selected language")
