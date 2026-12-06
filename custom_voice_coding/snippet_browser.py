@@ -122,7 +122,7 @@ async def _render(ui):
             ui.label("Voice Admin Snippet Browser")
             ui.add_space(8)
             if _level == "languages":
-                ui.label("Choose a language")
+                ui.label("Choose a main category")
             elif _level == "categories":
                 ui.label(f"Language: {_language}")
             else:
