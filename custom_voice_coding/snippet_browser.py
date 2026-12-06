@@ -119,7 +119,7 @@ async def _render(ui):
     async with ui.horizontal():
         ui.add_space(16)
         async with ui.vertical():
-            ui.label("VoiceLauncher Snippet Browser")
+            ui.label("Voice Admin Snippet Browser")
             ui.add_space(8)
             if _level == "languages":
                 ui.label("Choose a language")
@@ -180,7 +180,7 @@ def _create_window():
     window.rect = rect
 
     # Configure the documented Window attributes before registering content.
-    window.title = "VoiceLauncher Snippet Browser"
+    window.title = "Voice Admin Snippet Browser"
     window.resizable = True
     window.set_content(_render)
     return window
