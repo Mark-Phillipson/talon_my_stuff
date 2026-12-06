@@ -97,3 +97,8 @@ The legacy hard-coded `snip folder ...` commands have been removed from
 language/category/display-name grammar. Database labels are converted into
 Talon-safe spoken aliases (for example, punctuation and digits are spoken as
 words) while the original database value remains the value inserted.
+
+
+### Voice feedback for database-backed snippets
+
+The database language `Not Applicable` is also exposed to Talon as the spoken alias `snip`, so direct commands can use forms such as `snip folder desktop`. Selecting a language with `<language> category` loads its categories and displays a Talon notification listing them. Selecting `<language> <category>` loads the snippet display names and displays a notification listing them. Speaking a listed display name inserts its configured `SendKeys_Value`.
