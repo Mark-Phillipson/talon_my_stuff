@@ -69,8 +69,19 @@ class WinActions:
         # Match the title convention used by talonhub/community's Visual Studio
         # integration: "[documentName] - [solutionName] - [ideName]".
         title = actions.win.title() or ""
-        document = title.split(" - ", 1)[0].rstrip()
-        return document if "." in document else ""
+        supported_extensions = {
+            ".cs", ".cshtml", ".razor", ".html", ".xml", ".js", ".jsx",
+            ".ts", ".tsx", ".css", ".scss", ".sql", ".json", ".py", ".md",
+        }
+        # Visual Studio 2026 can use a title such as:
+        # "Alphabet - Alphabet.razor.cs - Microsoft Visual Studio".
+        # Find the document segment rather than assuming it is the first one.
+        for segment in title.split(" - "):
+            document = segment.strip()
+            extension = os.path.splitext(document)[1].lower()
+            if extension in supported_extensions:
+                return document
+        return ""
 
 
 @ctx.action_class("code")
