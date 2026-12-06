@@ -5,7 +5,9 @@ language/category is selected so edits made in VoiceLauncher are picked up
 without maintaining duplicate lists in this repository.
 """
 from pathlib import Path
+import re
 import sqlite3
+import unicodedata
 
 from talon import Context, Module, actions
 
@@ -34,9 +36,35 @@ def _query(sql, parameters=()):
         return connection.execute(sql, parameters).fetchall()
 
 
+def _spoken_form(value):
+    """Convert a database label into a Talon-safe spoken alias."""
+    text = str(value)
+    for symbol, word in (
+        ("#", " sharp "),
+        ("+", " plus "),
+        ("&", " and "),
+        ("@", " at "),
+        (".", " dot "),
+    ):
+        text = text.replace(symbol, word)
+    digit_words = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+    text = "".join(f" {digit_words[int(char)]} " if char.isdigit() else char for char in text)
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    return " ".join(re.findall(r"[A-Za-z]+", text)).lower()
+
+
 def _set_list(name, values):
-    # A Talon list is a mapping of spoken form to the value passed to the action.
-    ctx.lists[f"user.{name}"] = {str(spoken): value for spoken, value in values}
+    # Talon list keys are spoken aliases; values retain the exact DB value.
+    mapping = {}
+    for label, value in values:
+        spoken = _spoken_form(label)
+        if not spoken:
+            continue
+        if spoken in mapping and mapping[spoken] != value:
+            print(f"Skipping ambiguous Talon alias {spoken!r} in {name!r}")
+            continue
+        mapping[spoken] = value
+    ctx.lists[f"user.{name}"] = mapping
 
 
 def _notify_error(error):
