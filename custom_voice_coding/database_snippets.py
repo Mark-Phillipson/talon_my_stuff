@@ -11,6 +11,8 @@ from talon import Context, Module, actions
 
 mod = Module()
 mod.list("snippet_display_value", desc="Snippets available for the selected language and category")
+mod.list("snippet_language_category", desc="Categories available for the selected language")
+mod.list("snippet_display_name", desc="All snippet display names for direct snip commands")
 
 ctx = Context()
 DATABASE_PATH = (
@@ -68,6 +70,48 @@ def _load_languages():
     if any(value == "Not Applicable" for _, value in languages):
         languages.append(("Snip", "Not Applicable"))
     _set_list("snippet_language", languages)
+    _load_all_categories()
+    _load_all_display_names()
+
+
+def _load_all_categories():
+    rows = _query(
+        """
+        SELECT DISTINCT c.Category
+        FROM CustomIntelliSense AS ci
+        INNER JOIN Languages AS l ON l.ID = ci.LanguageID
+        INNER JOIN Categories AS c ON c.ID = ci.CategoryID
+        WHERE l.Active = 1
+          AND c.Category_Type = ?
+          AND ci.Display_Value IS NOT NULL
+          AND TRIM(ci.Display_Value) <> ''
+          AND ci.SendKeys_Value IS NOT NULL
+          AND TRIM(ci.SendKeys_Value) <> ''
+        ORDER BY c.Category COLLATE NOCASE
+        """,
+        (CATEGORY_TYPE,),
+    )
+    _set_list("snippet_category", [(row[0], row[0]) for row in rows if row[0]])
+
+
+def _load_all_display_names():
+    rows = _query(
+        """
+        SELECT DISTINCT ci.Display_Value
+        FROM CustomIntelliSense AS ci
+        INNER JOIN Languages AS l ON l.ID = ci.LanguageID
+        INNER JOIN Categories AS c ON c.ID = ci.CategoryID
+        WHERE l.Active = 1
+          AND c.Category_Type = ?
+          AND ci.Display_Value IS NOT NULL
+          AND TRIM(ci.Display_Value) <> ''
+          AND ci.SendKeys_Value IS NOT NULL
+          AND TRIM(ci.SendKeys_Value) <> ''
+        ORDER BY ci.Display_Value COLLATE NOCASE
+        """,
+        (CATEGORY_TYPE,),
+    )
+    _set_list("snippet_display_name", [(row[0], row[0]) for row in rows if row[0]])
 
 
 def _load_categories(language):
@@ -88,7 +132,7 @@ def _load_categories(language):
         """,
         (language, CATEGORY_TYPE),
     )
-    _set_list("snippet_category", [(row[0], row[0]) for row in rows if row[0]])
+    _set_list("snippet_language_category", [(row[0], row[0]) for row in rows if row[0]])
 
 
 def _load_snippets(language, category):
@@ -141,9 +185,39 @@ class Actions:
             _notify_error(error)
 
     def insert_snippet_value(send_keys_value: str):
-        """Insert the configured SendKeys_Value for the selected snippet."""
+        """Insert the configured SendKeys_Value for the staged snippet selection."""
         if send_keys_value:
             actions.insert(send_keys_value)
+
+    def insert_snippet_for(language: str, category: str, display_name: str):
+        """Resolve a complete language/category/display-name phrase in the database."""
+        try:
+            rows = _query(
+                """
+                SELECT ci.SendKeys_Value
+                FROM CustomIntelliSense AS ci
+                INNER JOIN Languages AS l ON l.ID = ci.LanguageID
+                INNER JOIN Categories AS c ON c.ID = ci.CategoryID
+                WHERE l.Active = 1
+                  AND l.Language = ?
+                  AND c.Category = ?
+                  AND c.Category_Type = ?
+                  AND ci.Display_Value = ?
+                  AND ci.SendKeys_Value IS NOT NULL
+                  AND TRIM(ci.SendKeys_Value) <> ''
+                ORDER BY ci.ID
+                LIMIT 1
+                """,
+                (language, category, CATEGORY_TYPE, display_name),
+            )
+            if rows:
+                actions.insert(rows[0][0])
+            else:
+                actions.app.notify(
+                    f"No snippet found for {language}, {category}, {display_name}."
+                )
+        except Exception as error:
+            _notify_error(error)
 
 
 # Populate the language vocabulary when this module loads.
