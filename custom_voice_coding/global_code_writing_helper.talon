@@ -14,13 +14,14 @@ capital smash <user.text>:
 search list <user.text>: user.run_application_voice_admin_windows_forms(text)
 
 # Database-backed IntelliSense snippets:
-# 1. "C sharp category" loads categories for C sharp.
-# 2. "C sharp Functions" loads snippets in that language/category.
-# 3. Speak a snippet display name to insert its SendKeys_Value.
+# Direct form: "snip folder desktop".
+# Staged form: "C sharp category", then "C sharp Functions", then the display name.
+{user.snippet_language} {user.snippet_category} {user.snippet_display_name}:
+    user.insert_snippet_for(snippet_language, snippet_category, snippet_display_name)
 {user.snippet_language} category:
     user.load_snippet_categories(snippet_language)
-{user.snippet_language} {user.snippet_category}:
-    user.load_snippet_values(snippet_language, snippet_category)
+{user.snippet_language} {user.snippet_language_category}:
+    user.load_snippet_values(snippet_language, snippet_language_category)
 {user.snippet_display_value}:
     user.insert_snippet_value(snippet_display_value)
 
