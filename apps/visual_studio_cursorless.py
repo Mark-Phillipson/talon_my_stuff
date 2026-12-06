@@ -22,16 +22,37 @@ app: visual_studio_cursorless
 ctx.tags = ["user.cursorless", "user.command_client"]
 
 
+@ctx.action_class("code")
+class CodeActions:
+    def language():
+        # The community snippet list is filtered by code.language. Visual Studio does
+        # not expose that Talon context automatically, so derive it from the active file.
+        extension = actions.win.file_ext().lower()
+        return {
+            ".cs": "csharp",
+            ".cshtml": "html",
+            ".razor": "html",
+            ".html": "html",
+            ".xml": "xml",
+            ".js": "javascript",
+            ".jsx": "javascriptreact",
+            ".ts": "typescript",
+            ".tsx": "typescriptreact",
+            ".css": "css",
+            ".scss": "scss",
+            ".sql": "sql",
+            ".json": "json",
+            ".py": "python",
+            ".md": "markdown",
+        }.get(extension, "")
+
+
 @ctx.action_class("user")
 class UserActions:
     def command_server_directory() -> str:
         # Must match the directory created by the Visual Studio extension.
         return "visual-studio-command-server"
 
-    def trigger_command_server_command_execution():
-        # Keep this in sync with the RunTalonCommand binding in Commands.vsct.
-        actions.key("ctrl-alt-shift-v")
-        # Some Visual Studio keyboard schemes expose the documented F17 binding
-        # instead of, or alongside, the physical Ctrl+Alt+Shift+V binding.
-        actions.sleep("50ms")
-        actions.key("ctrl-shift-f17")
+    def move_cursor_to_next_snippet_stop():
+        # Let Visual Studio's active native snippet session move to the next placeholder.
+        actions.key("tab")

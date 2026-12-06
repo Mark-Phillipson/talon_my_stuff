@@ -6,7 +6,7 @@ app: devenv.exe
 
 -
 
-# Cursorless commands such as "take blue air" come from cursorless-talon itself.
+# Cursorless commands such as "take blue act" come from cursorless-talon itself.
 
 toggle hats:
     key(alt-t)
@@ -14,3 +14,5 @@ toggle hats:
     key(h)
     sleep(20ms)
     key(enter)
+block comment <user.cursorless_target>:
+    user.cursorless_command("toggleBlockComment", cursorless_target)

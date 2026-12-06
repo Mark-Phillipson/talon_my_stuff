@@ -3,7 +3,7 @@
 ^(natural | nat) dictate$:
     speech.disable()
     user.run_application_csharp_natural("dictate")
-bob <user.text>: user.bob_cli_send(text)
+^bob <user.text>: user.bob_cli_send(text)
 ^show numbers$: labels.show(query_all("[is_content_element][rect]"))
 #^show taskbar$: user.run_application_csharp_natural("show taskbar")
 ^show desktop$: user.run_application_csharp_natural("show desktop")
