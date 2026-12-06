@@ -1,0 +1,193 @@
+"""Voice-first browser for database-backed VoiceLauncher snippets.
+
+The browser is a native Talon egui window. It starts at languages, drills down
+through categories to commands, and hides after a command is inserted.
+"""
+import egui
+from talon import Context, Module, actions
+from talon.egui import Window
+
+from . import database_snippets as snippets
+
+mod = Module()
+mod.list("snippet_browser_item", desc="The currently displayed snippet browser entries")
+ctx = Context()
+
+_window = None
+_level = "languages"
+_language = None
+_category = None
+_items = []
+
+
+def _set_items(items):
+    global _items
+    _items = list(items)
+    mapping = {}
+    for label, value in _items:
+        alias = snippets._spoken_form(label)
+        if alias and alias not in mapping:
+            mapping[alias] = value
+    if _level == "languages" and any(value == "Not Applicable" for value in mapping.values()):
+        mapping["snip"] = "Not Applicable"
+    ctx.lists["user.snippet_browser_item"] = mapping
+    if _window:
+        _window.refresh()
+
+
+def _languages():
+    rows = snippets._query(
+        """
+        SELECT DISTINCT l.Language
+        FROM CustomIntelliSense AS ci
+        INNER JOIN Languages AS l ON l.ID = ci.LanguageID
+        INNER JOIN Categories AS c ON c.ID = ci.CategoryID
+        WHERE l.Active = 1 AND c.Category_Type = ?
+          AND ci.Display_Value IS NOT NULL AND TRIM(ci.Display_Value) <> ''
+          AND ci.SendKeys_Value IS NOT NULL AND TRIM(ci.SendKeys_Value) <> ''
+        ORDER BY l.Language COLLATE NOCASE
+        """,
+        (snippets.CATEGORY_TYPE,),
+    )
+    return [(row[0], row[0]) for row in rows if row[0]]
+
+
+def _categories(language):
+    rows = snippets._query(
+        """
+        SELECT DISTINCT c.Category
+        FROM CustomIntelliSense AS ci
+        INNER JOIN Languages AS l ON l.ID = ci.LanguageID
+        INNER JOIN Categories AS c ON c.ID = ci.CategoryID
+        WHERE l.Active = 1 AND l.Language = ? AND c.Category_Type = ?
+          AND ci.Display_Value IS NOT NULL AND TRIM(ci.Display_Value) <> ''
+          AND ci.SendKeys_Value IS NOT NULL AND TRIM(ci.SendKeys_Value) <> ''
+        ORDER BY c.Category COLLATE NOCASE
+        """,
+        (language, snippets.CATEGORY_TYPE),
+    )
+    return [(row[0], row[0]) for row in rows if row[0]]
+
+
+def _commands(language, category):
+    rows = snippets._query(
+        """
+        SELECT DISTINCT ci.Display_Value
+        FROM CustomIntelliSense AS ci
+        INNER JOIN Languages AS l ON l.ID = ci.LanguageID
+        INNER JOIN Categories AS c ON c.ID = ci.CategoryID
+        WHERE l.Active = 1 AND l.Language = ? AND c.Category = ?
+          AND c.Category_Type = ?
+          AND ci.Display_Value IS NOT NULL AND TRIM(ci.Display_Value) <> ''
+          AND ci.SendKeys_Value IS NOT NULL AND TRIM(ci.SendKeys_Value) <> ''
+        ORDER BY ci.Display_Value COLLATE NOCASE
+        """,
+        (language, category, snippets.CATEGORY_TYPE),
+    )
+    return [(row[0], row[0]) for row in rows if row[0]]
+
+
+def _show_languages():
+    global _level, _language, _category
+    _level, _language, _category = "languages", None, None
+    _set_items(_languages())
+
+
+def _select(value):
+    global _level, _language, _category
+    if _level == "languages":
+        _language = value
+        _level = "categories"
+        _set_items(_categories(_language))
+    elif _level == "categories":
+        _category = value
+        _level = "commands"
+        _set_items(_commands(_language, _category))
+    elif _level == "commands":
+        actions.user.insert_snippet_for(_language, _category, value)
+        hide_snippet_browser()
+
+
+async def _render(ui):
+    ui.label("VoiceLauncher Snippet Browser")
+    if _level == "languages":
+        ui.label("Choose a language")
+    elif _level == "categories":
+        ui.label(f"Language: {_language}")
+    else:
+        ui.label(f"{_language}  /  {_category}")
+    ui.separator()
+
+    async with ui.horizontal():
+        if _level != "languages" and ui.button("← Back").clicked():
+            if _level == "commands":
+                global _level
+                _level = "categories"
+                _set_items(_categories(_language))
+            else:
+                _show_languages()
+        if _level != "languages" and ui.button("Languages").clicked():
+            _show_languages()
+        if ui.button("Close").clicked():
+            hide_snippet_browser()
+
+    ui.separator()
+    if not _items:
+        ui.label("No entries were found at this level.")
+    else:
+        async with egui.ScrollArea.vertical().max_height(520).show() as scroll_ui:
+            for label, value in _items:
+                if scroll_ui.button(label).clicked():
+                    _select(value)
+    ui.separator()
+    ui.label("Voice: say 'snippet' followed by an entry name.")
+    ui.label("Navigation: 'snippets back', 'snippets languages', 'snippets close'.")
+
+
+def _ensure_window():
+    global _window
+    if _window is None:
+        _window = Window()
+        _window.set_title("VoiceLauncher Snippet Browser")
+        _window.set_resizable(True)
+        _window.set_content(_render)
+    return _window
+
+
+@mod.action_class
+class Actions:
+    def show_snippet_browser():
+        """Open the snippet browser at the language list."""
+        try:
+            _show_languages()
+            window = _ensure_window()
+            window.show()
+            window.focus()
+        except Exception as error:
+            actions.app.notify(f"Could not open snippet browser: {error}")
+
+    def hide_snippet_browser():
+        """Hide the snippet browser without losing its current position."""
+        hide_snippet_browser()
+
+    def snippet_browser_back():
+        """Move up one level in the snippet browser."""
+        global _level
+        if _level == "commands":
+            _level = "categories"
+            _set_items(_categories(_language))
+        elif _level == "categories":
+            _show_languages()
+
+    def snippet_browser_languages():
+        """Return directly to the language list."""
+        _show_languages()
+
+    def snippet_browser_select(value: str):
+        """Select the currently displayed language, category, or command."""
+        _select(value)
+
+
+def hide_snippet_browser():
+    if _window:
+        _window.hide()
