@@ -4,7 +4,7 @@ The browser is a native Talon egui window. It starts at languages, drills down
 through categories to commands, and hides after a command is inserted.
 """
 import egui
-from talon import Context, Module, actions, screen
+from talon import Context, Module, actions, screen, ui
 from talon.egui import Window
 
 try:
@@ -18,6 +18,7 @@ mod.list("snippet_browser_item", desc="The currently displayed snippet browser e
 ctx = Context()
 
 _window = None
+_target_window = None
 _level = "languages"
 _language = None
 _category = None
@@ -200,6 +201,11 @@ class Actions:
     def show_snippet_browser():
         """Open the snippet browser at the language list."""
         try:
+            global _target_window
+            try:
+                _target_window = ui.active_window()
+            except Exception:
+                _target_window = None
             _show_languages()
             # Always create a fresh, fully configured window. This avoids
             # retaining a stale egui Window after a Talon module reload.
@@ -230,6 +236,13 @@ class Actions:
     def snippet_browser_select(value: str):
         """Select the currently displayed language, category, or command."""
         _select(value)
+
+    def snippet_browser_copy(value: str):
+        """Copy the selected command when the browser is showing commands."""
+        if _level != "commands":
+            actions.app.notify("Choose a snippet category before copying a command.")
+            return
+        actions.user.copy_snippet_for(_language, _category, value)
 
 
 def hide_snippet_browser():
