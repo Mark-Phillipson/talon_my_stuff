@@ -149,7 +149,7 @@ async def _render(ui):
             if not _items:
                 ui.label("No entries were found at this level.")
             else:
-                async with egui.ScrollArea.vertical().max_height(760).show() as scroll_ui:
+                async with egui.ScrollArea.vertical().show() as scroll_ui:
                     for label, value in _items:
                         if scroll_ui.button(label).clicked():
                             _select(value)
@@ -170,7 +170,7 @@ def _create_window():
     display = screen.main()
     width = min(460, display.width * 0.34)
     height = display.height * 0.84
-    x = display.x + display.width * 0.55 + 400
+    x = display.x + display.width * 0.55 + 200
     y = display.y + display.height * 0.08
     rect = display.rect.copy()
     rect.left = x
