@@ -97,6 +97,9 @@ def _load_languages():
         (CATEGORY_TYPE,),
     )
     languages = [(row[0], row[0]) for row in rows if row[0]]
+    # Keep the database value "Not Applicable", but expose it as "snip".
+    if any(value == "Not Applicable" for _, value in languages):
+        languages.append(("snip", "Not Applicable"))
     _set_list("snippet_language", languages)
     _load_all_categories()
     _load_all_display_names()
@@ -199,6 +202,9 @@ class Actions:
             categories = ctx.lists.get("user.snippet_language_category", {})
             if not categories:
                 actions.app.notify(f"No snippet categories found for {language}.")
+            else:
+                names = ", ".join(sorted(categories.keys()))
+                actions.app.notify(f"{len(categories)} categories for {language}: {names}")
         except Exception as error:
             _notify_error(error)
 
@@ -209,6 +215,9 @@ class Actions:
             snippets = ctx.lists.get("user.snippet_display_value", {})
             if not snippets:
                 actions.app.notify(f"No snippets found for {language}, {category}.")
+            else:
+                names = ", ".join(sorted(snippets.keys()))
+                actions.app.notify(f"{len(snippets)} snippets for {language}, {category}: {names}")
         except Exception as error:
             _notify_error(error)
 
