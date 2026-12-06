@@ -12,8 +12,30 @@ capital smash <user.text>:
     insert(result)
 #search old list <user.text>: user.run_application_search_intellisense(text)
 search list <user.text>: user.run_application_voice_admin_windows_forms(text)
-{user.snippet_language} {user.snippet_category}:
-    user.run_application_voice_admin_windows_forms_language_category(snippet_language, snippet_category)
+
+# Database-backed IntelliSense snippets:
+# Staged voice workflow: language -> category -> display value.
+{user.snippet_language} category:
+    user.load_snippet_categories(snippet_language)
+{user.snippet_language} {user.snippet_language_category}:
+    user.load_snippet_values(snippet_language, snippet_language_category)
+{user.snippet_display_value}:
+    user.insert_snippet_value(snippet_display_value)
+
+# Direct form: "snip folder desktop" (Not Applicable language).
+snip {user.snippet_category} {user.snippet_display_name}:
+    user.insert_snippet_for("Not Applicable", snippet_category, snippet_display_name)
+{user.snippet_language} {user.snippet_category} {user.snippet_display_name}:
+    user.insert_snippet_for(snippet_language, snippet_category, snippet_display_name)
+
+# Browse languages, categories and commands in the Talon egui window.
+browse snippets: user.show_snippet_browser()
+snippets back: user.snippet_browser_back()
+snippets languages: user.snippet_browser_languages()
+snippets close: user.hide_snippet_browser()
+snippet {user.snippet_browser_item}: user.snippet_browser_select(snippet_browser_item)
+copy snippet {user.snippet_browser_item}: user.snippet_browser_copy(snippet_browser_item)
+
 launch {user.launcher_category}:
     user.run_application_voice_admin_windows_forms_launcher(launcher_category)
 launch {user.launcher_category} <user.text>:
@@ -127,4 +149,3 @@ custom attributes:
     user.open_url("https://github.com/Mark-Phillipson/talon_my_stuff/blob/4492ceb5a75c6d4978d43106bc6a9e351596ef0e/custom_voice_coding/html_attributes.py#L7")
 #face mode: mode.enable("user.face_mode")
 sequel | sql | SQL {user.sql_keywords}: insert(user.sql_keywords)
-print screen: key(printscr)
