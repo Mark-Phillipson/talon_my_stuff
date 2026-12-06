@@ -4,7 +4,8 @@ The browser is a native Talon egui window. It starts at languages, drills down
 through categories to commands, and hides after a command is inserted.
 """
 import egui
-from talon import Context, Module, actions
+from talon import Context, Module, actions, screen
+import skia
 from talon.egui import Window
 
 try:
@@ -116,13 +117,16 @@ def _select(value):
 async def _render(ui):
     global _level
     ui.label("VoiceLauncher Snippet Browser")
+    ui.add_space(8)
     if _level == "languages":
         ui.label("Choose a language")
     elif _level == "categories":
         ui.label(f"Language: {_language}")
     else:
         ui.label(f"{_language}  /  {_category}")
+    ui.add_space(10)
     ui.separator()
+    ui.add_space(8)
 
     async with ui.horizontal():
         if _level != "languages" and ui.button("← Back").clicked():
@@ -136,22 +140,37 @@ async def _render(ui):
         if ui.button("Close").clicked():
             hide_snippet_browser()
 
+    ui.add_space(8)
     ui.separator()
+    ui.add_space(8)
     if not _items:
         ui.label("No entries were found at this level.")
     else:
-        async with egui.ScrollArea.vertical().max_height(520).show() as scroll_ui:
+        async with egui.ScrollArea.vertical().max_height(760).show() as scroll_ui:
             for label, value in _items:
                 if scroll_ui.button(label).clicked():
                     _select(value)
+                scroll_ui.add_space(6)
+    ui.add_space(8)
     ui.separator()
+    ui.add_space(8)
     ui.label("Voice: say 'snippet' followed by an entry name.")
+    ui.add_space(4)
     ui.label("Navigation: 'snippets back', 'snippets languages', 'snippets close'.")
 
 
 def _create_window():
     """Create a fresh window and register its renderer before it is shown."""
     window = Window()
+    # Start in the right-hand half of the primary display, with a tall,
+    # narrow layout. Keep a margin so the window remains inside the work area.
+    display = screen.main()
+    width = min(460, display.width * 0.34)
+    height = display.height * 0.84
+    x = display.x + display.width * 0.55
+    y = display.y + display.height * 0.08
+    window.rect = skia.Rect.MakeXYWH(x, y, width, height)
+
     # Configure the documented Window attributes before registering content.
     window.title = "VoiceLauncher Snippet Browser"
     window.resizable = True
