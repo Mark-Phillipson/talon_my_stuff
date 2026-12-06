@@ -14,8 +14,10 @@ capital smash <user.text>:
 search list <user.text>: user.run_application_voice_admin_windows_forms(text)
 
 # Database-backed IntelliSense snippets:
-# Direct form: "snip folder desktop".
+# Direct form: "snip folder desktop" (Not Applicable language).
 # Staged form: "C sharp category", then "C sharp Functions", then the display name.
+snip {user.snippet_category} {user.snippet_display_name}:
+    user.insert_snippet_for("Not Applicable", snippet_category, snippet_display_name)
 {user.snippet_language} {user.snippet_category} {user.snippet_display_name}:
     user.insert_snippet_for(snippet_language, snippet_category, snippet_display_name)
 {user.snippet_language} category:
