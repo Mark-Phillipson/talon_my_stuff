@@ -63,6 +63,16 @@ def get_visual_studio_code_language():
     }.get(extension, "")
 
 
+@ctx.action_class("win")
+class WinActions:
+    def filename():
+        # Match the title convention used by talonhub/community's Visual Studio
+        # integration: "[documentName] - [solutionName] - [ideName]".
+        title = actions.win.title() or ""
+        document = title.split(" - ", 1)[0].rstrip()
+        return document if "." in document else ""
+
+
 @ctx.action_class("code")
 class CodeActions:
     def language():
@@ -74,12 +84,13 @@ class CodeActions:
 def log_visual_studio_language_context(stage):
     app = ui.active_app()
     extension = get_visual_studio_file_extension()
+    title = actions.win.title() or ""
     filename = actions.win.filename() or ""
     language = get_visual_studio_code_language()
     print(
         "[VS Cursorless snippets] "
         f"{stage}: app={getattr(app, 'exe', None)!r}, "
-        f"filename={filename!r}, extension={extension!r}, "
+        f"title={title!r}, filename={filename!r}, extension={extension!r}, "
         f"code.language={language!r}, context_tags={ctx.tags!r}"
     )
 
