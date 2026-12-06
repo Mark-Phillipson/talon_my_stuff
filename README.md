@@ -99,6 +99,24 @@ Talon-safe spoken aliases (for example, punctuation and digits are spoken as
 words) while the original database value remains the value inserted.
 
 
+### Talon snippet browser
+
+Say `browse snippets` to open the native Talon egui browser. It starts with
+all active languages, including the `Not Applicable` database language (also
+available as `snip`). Select a language to see its categories, then select a
+category to see its snippet display names. Each entry can be selected by voice
+using `snippet <entry name>` or by clicking its on-screen button.
+
+Navigation commands:
+- `snippets back` — return to the previous level.
+- `snippets languages` — return directly to the language list.
+- `snippets close` — hide the browser without resetting its position.
+
+Selecting a command inserts its configured `SendKeys_Value` and hides the
+browser after successful insertion. Reopening with `browse snippets` starts
+again at the language list. The browser uses the same read-only database and
+active-language/category filtering as the direct snippet commands.
+
 ### Voice feedback for database-backed snippets
 
 The database language `Not Applicable` is also exposed to Talon as the spoken alias `snip`, so direct commands can use forms such as `snip folder desktop`. Selecting a language with `<language> category` loads its categories and displays a Talon notification listing them. Selecting `<language> <category>` loads the snippet display names and displays a notification listing them. Speaking a listed display name inserts its configured `SendKeys_Value`.
