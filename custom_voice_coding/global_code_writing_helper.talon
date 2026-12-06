@@ -12,8 +12,18 @@ capital smash <user.text>:
     insert(result)
 #search old list <user.text>: user.run_application_search_intellisense(text)
 search list <user.text>: user.run_application_voice_admin_windows_forms(text)
+
+# Database-backed IntelliSense snippets:
+# 1. "C sharp category" loads categories for C sharp.
+# 2. "C sharp Functions" loads snippets in that language/category.
+# 3. Speak a snippet display name to insert its SendKeys_Value.
+{user.snippet_language} category:
+    user.load_snippet_categories(snippet_language)
 {user.snippet_language} {user.snippet_category}:
-    user.run_application_voice_admin_windows_forms_language_category(snippet_language, snippet_category)
+    user.load_snippet_values(snippet_language, snippet_category)
+{user.snippet_display_value}:
+    user.insert_snippet_value(snippet_display_value)
+
 launch {user.launcher_category}:
     user.run_application_voice_admin_windows_forms_launcher(launcher_category)
 launch {user.launcher_category} <user.text>:
@@ -127,4 +137,3 @@ custom attributes:
     user.open_url("https://github.com/Mark-Phillipson/talon_my_stuff/blob/4492ceb5a75c6d4978d43106bc6a9e351596ef0e/custom_voice_coding/html_attributes.py#L7")
 #face mode: mode.enable("user.face_mode")
 sequel | sql | SQL {user.sql_keywords}: insert(user.sql_keywords)
-print screen: key(printscr)
