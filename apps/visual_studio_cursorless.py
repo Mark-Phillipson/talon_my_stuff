@@ -78,6 +78,9 @@ class WinActions:
         # Find the document segment rather than assuming it is the first one.
         for segment in title.split(" - "):
             document = segment.strip()
+            # Visual Studio appends "*" to the active document when it has
+            # unsaved changes; it is not part of the filename or extension.
+            document = document.rstrip("*").rstrip()
             extension = os.path.splitext(document)[1].lower()
             if extension in supported_extensions:
                 return document
