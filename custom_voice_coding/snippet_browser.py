@@ -1,0 +1,294 @@
+"""Voice-first browser for database-backed VoiceLauncher snippets.
+
+The browser is a native Talon egui window. It starts at languages, drills down
+through categories to commands, and hides after a command is inserted.
+"""
+import egui
+from talon import Context, Module, actions, screen, ui
+from talon.egui import Window
+
+try:
+    from . import database_snippets as snippets
+except ImportError:
+    # Talon installations may load this folder directly rather than as a package.
+    import database_snippets as snippets
+
+mod = Module()
+mod.list("snippet_browser_item", desc="The currently displayed snippet browser entries")
+ctx = Context()
+
+MAX_COMMANDS = 100
+_command_results_truncated = False
+
+_window = None
+_target_window = None
+_level = "languages"
+_language = None
+_category = None
+_items = []
+
+
+def _set_items(items):
+    global _items
+    _items = list(items)
+    mapping = {}
+    for label, value in _items:
+        alias = snippets._spoken_form(label)
+        aliases = [alias] if alias else []
+        if str(value).strip().casefold() == "c#":
+            aliases.append("see sharp")
+        for spoken_alias in aliases:
+            if spoken_alias and spoken_alias not in mapping:
+                mapping[spoken_alias] = value
+    if _level == "languages" and any(value == "Not Applicable" for value in mapping.values()):
+        mapping["snip"] = "Not Applicable"
+    ctx.lists["user.snippet_browser_item"] = mapping
+    if _window:
+        _window.refresh()
+
+
+def _languages():
+    rows = snippets._query(
+        """
+        SELECT DISTINCT l.Language
+        FROM CustomIntelliSense AS ci
+        INNER JOIN Languages AS l ON l.ID = ci.LanguageID
+        INNER JOIN Categories AS c ON c.ID = ci.CategoryID
+        WHERE l.Active = 1 AND c.Category_Type = ?
+          AND ci.Display_Value IS NOT NULL AND TRIM(ci.Display_Value) <> ''
+          AND ci.SendKeys_Value IS NOT NULL AND TRIM(ci.SendKeys_Value) <> ''
+        ORDER BY l.Language COLLATE NOCASE
+        """,
+        (snippets.CATEGORY_TYPE,),
+    )
+    return [(row[0], row[0]) for row in rows if row[0]]
+
+
+def _categories(language):
+    rows = snippets._query(
+        """
+        SELECT DISTINCT c.Category
+        FROM CustomIntelliSense AS ci
+        INNER JOIN Languages AS l ON l.ID = ci.LanguageID
+        INNER JOIN Categories AS c ON c.ID = ci.CategoryID
+        WHERE l.Active = 1 AND l.Language = ? AND c.Category_Type = ?
+          AND ci.Display_Value IS NOT NULL AND TRIM(ci.Display_Value) <> ''
+          AND ci.SendKeys_Value IS NOT NULL AND TRIM(ci.SendKeys_Value) <> ''
+        ORDER BY c.Category COLLATE NOCASE
+        """,
+        (language, snippets.CATEGORY_TYPE),
+    )
+    return [(row[0], row[0]) for row in rows if row[0]]
+
+
+def _commands(language, category):
+    global _command_results_truncated
+    rows = snippets._query(
+        """
+        SELECT DISTINCT ci.Display_Value
+        FROM CustomIntelliSense AS ci
+        INNER JOIN Languages AS l ON l.ID = ci.LanguageID
+        INNER JOIN Categories AS c ON c.ID = ci.CategoryID
+        WHERE l.Active = 1 AND l.Language = ? AND c.Category = ?
+          AND c.Category_Type = ?
+          AND ci.Display_Value IS NOT NULL AND TRIM(ci.Display_Value) <> ''
+          AND ci.SendKeys_Value IS NOT NULL AND TRIM(ci.SendKeys_Value) <> ''
+        ORDER BY ci.Display_Value COLLATE NOCASE
+        LIMIT ?
+        """,
+        (language, category, snippets.CATEGORY_TYPE, MAX_COMMANDS + 1),
+    )
+    _command_results_truncated = len(rows) > MAX_COMMANDS
+    return [(row[0], row[0]) for row in rows[:MAX_COMMANDS] if row[0]]
+
+
+def _show_languages():
+    global _level, _language, _category, _command_results_truncated
+    _level, _language, _category = "languages", None, None
+    _command_results_truncated = False
+    _set_items(_languages())
+
+
+def _select(value):
+    global _level, _language, _category
+    if _level == "languages":
+        _language = value
+        _level = "categories"
+        _set_items(_categories(_language))
+    elif _level == "categories":
+        _category = value
+        _level = "commands"
+        _set_items(_commands(_language, _category))
+    elif _level == "commands":
+        inserted = actions.user.insert_snippet_for(_language, _category, value)
+        if inserted:
+            hide_snippet_browser()
+
+
+async def _render(ui):
+    global _level
+
+    # Keep the renderer's root layout vertical. Apply the left inset to
+    # individual rows so the scroll area can still claim the window height.
+    async with ui.horizontal():
+        ui.add_space(16)
+        if _level == "languages":
+            ui.label("Choose a main category")
+        elif _level == "categories":
+            ui.label(f"Language: {_language}")
+        else:
+            ui.label(f"{_language}  /  {_category}")
+    ui.add_space(10)
+    ui.separator()
+    ui.add_space(8)
+
+    async with ui.horizontal():
+        ui.add_space(16)
+        if _level != "languages" and ui.button("← Back").clicked():
+            if _level == "commands":
+                _level = "categories"
+                _set_items(_categories(_language))
+            else:
+                _show_languages()
+        if _level != "languages" and ui.button("Languages").clicked():
+            _show_languages()
+        if ui.button("Close").clicked():
+            hide_snippet_browser()
+
+    ui.add_space(8)
+    ui.separator()
+    ui.add_space(8)
+    if not _items:
+        async with ui.horizontal():
+            ui.add_space(16)
+            ui.label("No entries were found at this level.")
+    else:
+        async with egui.ScrollArea.vertical().auto_shrink(False).max_height(680).show() as scroll_ui:
+            for label, value in _items:
+                async with scroll_ui.horizontal():
+                    scroll_ui.add_space(16)
+                    if scroll_ui.button(label).clicked():
+                        _select(value)
+                    if _level == "commands" and scroll_ui.button("Copy").clicked():
+                        actions.user.copy_snippet_for(_language, _category, value)
+                scroll_ui.add_space(6)
+
+    if _level == "commands" and _command_results_truncated:
+        ui.add_space(4)
+        async with ui.horizontal():
+            ui.add_space(16)
+            ui.label(
+                f"Showing the first {MAX_COMMANDS} snippets. "
+                "Use Voice Admin to search or filter the full list."
+            )
+
+    ui.add_space(8)
+    ui.separator()
+    ui.add_space(8)
+    async with ui.horizontal():
+        ui.add_space(16)
+        ui.label("Copy: click Copy beside an item, or say 'copy snippet' followed by its name.")
+    ui.add_space(4)
+    async with ui.horizontal():
+        ui.add_space(16)
+        ui.label("This copies the item's SendKeys value to the clipboard.")
+    ui.add_space(4)
+    async with ui.horizontal():
+        ui.add_space(16)
+        ui.label("Voice: say 'snippet' followed by an entry name.")
+    ui.add_space(4)
+    async with ui.horizontal():
+        ui.add_space(16)
+        ui.label("Navigation: 'snippets back', 'snippets languages', 'snippets close'.")
+
+
+def _create_window():
+    """Create a fresh window and register its renderer before it is shown."""
+    window = Window()
+    window.title = "Voice Admin Snippet Browser"
+    window.resizable = True
+    window.set_content(_render)
+
+    display = screen.main()
+    width = min(460, int(display.width * 0.34))
+    height = int(display.height * 0.84)
+    x = display.x + display.width * 0.55 + 200
+    y = display.y + display.height * 0.08
+
+    # Mutate the existing Skia Rect rather than assigning Window.rect.
+    # The property setter invokes constructors missing from some Talon builds.
+    rect = window.rect
+    rect.left = x
+    rect.top = y
+    rect.width = width
+    rect.height = height
+    window.resize(width, height)
+    return window
+
+
+@mod.action_class
+class Actions:
+    def show_snippet_browser():
+        """Open the snippet browser at the language list."""
+        try:
+            global _target_window
+            try:
+                _target_window = ui.active_window()
+            except Exception:
+                _target_window = None
+            _show_languages()
+            # Always create a fresh, fully configured window. This avoids
+            # retaining a stale egui Window after a Talon module reload.
+            global _window
+            _window = _create_window()
+            _window.show()
+            _window.focus()
+        except Exception as error:
+            actions.app.notify(f"Could not open snippet browser: {error}")
+
+    def hide_snippet_browser():
+        """Hide the snippet browser without losing its current position."""
+        hide_snippet_browser()
+
+    def restore_snippet_target():
+        """Restore the application window that was active before browsing snippets."""
+        global _target_window
+        target = _target_window
+        _target_window = None
+        if target:
+            try:
+                target.focus()
+                actions.sleep("100ms")
+            except Exception as error:
+                actions.app.notify(f"Could not restore the previous application: {error}")
+
+    def snippet_browser_back():
+        """Move up one level in the snippet browser."""
+        global _level
+        if _level == "commands":
+            _level = "categories"
+            _set_items(_categories(_language))
+        elif _level == "categories":
+            _show_languages()
+
+    def snippet_browser_languages():
+        """Return directly to the language list."""
+        _show_languages()
+
+    def snippet_browser_select(value: str):
+        """Select the currently displayed language, category, or command."""
+        _select(value)
+
+    def snippet_browser_copy(value: str):
+        """Copy the selected command when the browser is showing commands."""
+        if _level != "commands":
+            actions.app.notify("Choose a snippet category before copying a command.")
+            return
+        actions.user.copy_snippet_for(_language, _category, value)
+
+
+def hide_snippet_browser():
+    global _target_window
+    if _window:
+        _window.hide()
+    _target_window = None
