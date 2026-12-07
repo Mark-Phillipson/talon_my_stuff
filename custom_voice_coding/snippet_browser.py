@@ -3,6 +3,7 @@
 The browser is a native Talon egui window. It starts at languages, drills down
 through categories to commands, and hides after a command is inserted.
 """
+from datetime import datetime
 import egui
 from talon import Context, Module, actions, screen, ui
 from talon.egui import Window
@@ -17,12 +18,23 @@ mod = Module()
 mod.list("snippet_browser_item", desc="The currently displayed snippet browser entries")
 ctx = Context()
 
+MAX_COMMANDS = 25
+MAX_COPY_BUTTONS = 10
+_command_results_truncated = False
+
 _window = None
 _target_window = None
 _level = "languages"
 _language = None
 _category = None
 _items = []
+
+
+def _log(event, **details):
+    """Write timestamped snippet-browser lifecycle diagnostics to talon.log."""
+    suffix = " ".join(f"{key}={value!r}" for key, value in details.items())
+    timestamp = datetime.now().astimezone().isoformat(timespec="milliseconds")
+    print(f"[snippet-browser] {timestamp} {event}" + (f" {suffix}" if suffix else ""))
 
 
 def _set_items(items):
@@ -79,6 +91,7 @@ def _categories(language):
 
 
 def _commands(language, category):
+    global _command_results_truncated
     rows = snippets._query(
         """
         SELECT DISTINCT ci.Display_Value
@@ -90,15 +103,18 @@ def _commands(language, category):
           AND ci.Display_Value IS NOT NULL AND TRIM(ci.Display_Value) <> ''
           AND ci.SendKeys_Value IS NOT NULL AND TRIM(ci.SendKeys_Value) <> ''
         ORDER BY ci.Display_Value COLLATE NOCASE
+        LIMIT ?
         """,
-        (language, category, snippets.CATEGORY_TYPE),
+        (language, category, snippets.CATEGORY_TYPE, MAX_COMMANDS + 1),
     )
-    return [(row[0], row[0]) for row in rows if row[0]]
+    _command_results_truncated = len(rows) > MAX_COMMANDS
+    return [(row[0], row[0]) for row in rows[:MAX_COMMANDS] if row[0]]
 
 
 def _show_languages():
-    global _level, _language, _category
+    global _level, _language, _category, _command_results_truncated
     _level, _language, _category = "languages", None, None
+    _command_results_truncated = False
     _set_items(_languages())
 
 
@@ -113,9 +129,11 @@ def _select(value):
         _level = "commands"
         _set_items(_commands(_language, _category))
     elif _level == "commands":
+        _log("snippet-selection", language=_language, category=_category, value=value)
         inserted = actions.user.insert_snippet_for(_language, _category, value)
+        _log("snippet-insertion-returned", inserted=inserted)
         if inserted:
-            hide_snippet_browser()
+            hide_snippet_browser(reason="snippet-inserted")
 
 
 async def _render(ui):
@@ -146,7 +164,8 @@ async def _render(ui):
         if _level != "languages" and ui.button("Languages").clicked():
             _show_languages()
         if ui.button("Close").clicked():
-            hide_snippet_browser()
+            _log("close-button-clicked", level=_level, item_count=len(_items))
+            hide_snippet_browser(reason="close-button")
 
     ui.add_space(8)
     ui.separator()
@@ -157,20 +176,45 @@ async def _render(ui):
             ui.label("No entries were found at this level.")
     else:
         async with egui.ScrollArea.vertical().auto_shrink(False).max_height(680).show() as scroll_ui:
-            for label, value in _items:
+            for index, (label, value) in enumerate(_items):
                 async with scroll_ui.horizontal():
                     scroll_ui.add_space(16)
-                    # Use explicit RichText sizing for the main entries so
-                    # languages, categories and display values are easier to read.
                     if scroll_ui.button(label).clicked():
                         _select(value)
-                    if _level == "commands" and scroll_ui.button("Copy").clicked():
-                        actions.user.copy_snippet_for(_language, _category, value)
+                    if _level == "commands" and index < MAX_COPY_BUTTONS:
+                        if scroll_ui.button("Copy").clicked():
+                            actions.user.copy_snippet_for(_language, _category, value)
                 scroll_ui.add_space(6)
+
+    if _level == "commands":
+        ui.add_space(4)
+        async with ui.horizontal():
+            ui.add_space(16)
+            if _command_results_truncated:
+                ui.label(
+                    f"Showing the first {MAX_COMMANDS} snippets. "
+                    "Use Voice Admin to search or filter the full list."
+                )
+            else:
+                ui.label(f"Showing {len(_items)} snippets.")
+        async with ui.horizontal():
+            ui.add_space(16)
+            ui.label(
+                f"Copy buttons are shown beside the first {MAX_COPY_BUTTONS} items. "
+                "For other items, say 'copy snippet' followed by the name."
+            )
 
     ui.add_space(8)
     ui.separator()
     ui.add_space(8)
+    async with ui.horizontal():
+        ui.add_space(16)
+        ui.label("Copy: click Copy beside an item, or say 'copy snippet' followed by its name.")
+    ui.add_space(4)
+    async with ui.horizontal():
+        ui.add_space(16)
+        ui.label("This copies the item's SendKeys value to the clipboard.")
+    ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
         ui.label("Voice: say 'snippet' followed by an entry name.")
@@ -183,24 +227,24 @@ async def _render(ui):
 def _create_window():
     """Create a fresh window and register its renderer before it is shown."""
     window = Window()
-    # Start in the right-hand half of the primary display, with a tall,
-    # narrow layout. Keep a margin so the window remains inside the work area.
+    window.title = "Voice Admin Snippet Browser"
+    window.resizable = True
+    window.set_content(_render)
+
     display = screen.main()
-    width = min(460, display.width * 0.34)
-    height = display.height * 0.84
+    width = min(460, int(display.width * 0.34))
+    height = int(display.height * 0.84)
     x = display.x + display.width * 0.55 + 200
     y = display.y + display.height * 0.08
-    rect = display.rect.copy()
+
+    # Mutate the existing Skia Rect rather than assigning Window.rect.
+    # The property setter invokes constructors missing from some Talon builds.
+    rect = window.rect
     rect.left = x
     rect.top = y
     rect.width = width
     rect.height = height
-    window.rect = rect
-
-    # Configure the documented Window attributes before registering content.
-    window.title = "Voice Admin Snippet Browser"
-    window.resizable = True
-    window.set_content(_render)
+    window.resize(width, height)
     return window
 
 
@@ -218,10 +262,15 @@ class Actions:
             # Always create a fresh, fully configured window. This avoids
             # retaining a stale egui Window after a Talon module reload.
             global _window
+            _log("show-start", previous_window_found=_target_window is not None)
             _window = _create_window()
+            _log("window-created", window_id=id(_window))
             _window.show()
+            _log("window-show-returned", window_id=id(_window))
             _window.focus()
+            _log("window-focus-returned", window_id=id(_window))
         except Exception as error:
+            _log("show-failed", error=repr(error))
             actions.app.notify(f"Could not open snippet browser: {error}")
 
     def hide_snippet_browser():
@@ -265,8 +314,23 @@ class Actions:
         actions.user.copy_snippet_for(_language, _category, value)
 
 
-def hide_snippet_browser():
+def hide_snippet_browser(reason="voice-command"):
     global _target_window
-    if _window:
-        _window.hide()
+    window = _window
+    _log(
+        "hide-start",
+        reason=reason,
+        window_id=id(window) if window else None,
+        target_window_found=_target_window is not None,
+        level=_level,
+        item_count=len(_items),
+    )
+    if window:
+        try:
+            window.hide()
+            _log("window-hide-returned", reason=reason, window_id=id(window))
+        except Exception as error:
+            _log("window-hide-failed", reason=reason, window_id=id(window), error=repr(error))
+            raise
     _target_window = None
+    _log("hide-complete", reason=reason)
