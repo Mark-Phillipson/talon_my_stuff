@@ -4,7 +4,7 @@ The browser is a native Talon egui window. It starts at languages, drills down
 through categories to commands, and hides after a command is inserted.
 """
 import egui
-from talon import Context, Module, actions, screen, ui
+from talon import Context, Module, actions, ui
 from talon.egui import Window
 
 try:
@@ -189,24 +189,18 @@ async def _render(ui):
 def _create_window():
     """Create a fresh window and register its renderer before it is shown."""
     window = Window()
-    # Start in the right-hand half of the primary display, with a tall,
-    # narrow layout. Keep a margin so the window remains inside the work area.
-    display = screen.main()
-    width = min(460, display.width * 0.34)
-    height = display.height * 0.84
-    x = display.x + display.width * 0.55 + 200
-    y = display.y + display.height * 0.08
-    rect = display.rect.copy()
-    rect.left = x
-    rect.top = y
-    rect.width = width
-    rect.height = height
-    window.rect = rect
-
-    # Configure the documented Window attributes before registering content.
+    # Avoid assigning Window.rect here. Talon's current Skia binding does
+    # not expose the MakeXYWH/MakeLTRB constructors used internally by the
+    # rect setter on some installations. Resize through the Window API instead.
     window.title = "Voice Admin Snippet Browser"
     window.resizable = True
     window.set_content(_render)
+
+    display = ui.screens()[0] if ui.screens() else None
+    if display:
+        window.resize(min(460, int(display.width * 0.34)), int(display.height * 0.84))
+    else:
+        window.resize(460, 800)
     return window
 
 
