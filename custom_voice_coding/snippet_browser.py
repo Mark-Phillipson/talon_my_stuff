@@ -17,7 +17,8 @@ mod = Module()
 mod.list("snippet_browser_item", desc="The currently displayed snippet browser entries")
 ctx = Context()
 
-MAX_COMMANDS = 100
+MAX_COMMANDS = 25
+MAX_COPY_BUTTONS = 10
 _command_results_truncated = False
 
 _window = None
@@ -164,22 +165,32 @@ async def _render(ui):
             ui.label("No entries were found at this level.")
     else:
         async with egui.ScrollArea.vertical().auto_shrink(False).max_height(680).show() as scroll_ui:
-            for label, value in _items:
+            for index, (label, value) in enumerate(_items):
                 async with scroll_ui.horizontal():
                     scroll_ui.add_space(16)
                     if scroll_ui.button(label).clicked():
                         _select(value)
-                    if _level == "commands" and scroll_ui.button("Copy").clicked():
-                        actions.user.copy_snippet_for(_language, _category, value)
+                    if _level == "commands" and index < MAX_COPY_BUTTONS:
+                        if scroll_ui.button("Copy").clicked():
+                            actions.user.copy_snippet_for(_language, _category, value)
                 scroll_ui.add_space(6)
 
-    if _level == "commands" and _command_results_truncated:
+    if _level == "commands":
         ui.add_space(4)
         async with ui.horizontal():
             ui.add_space(16)
+            if _command_results_truncated:
+                ui.label(
+                    f"Showing the first {MAX_COMMANDS} snippets. "
+                    "Use Voice Admin to search or filter the full list."
+                )
+            else:
+                ui.label(f"Showing {len(_items)} snippets.")
+        async with ui.horizontal():
+            ui.add_space(16)
             ui.label(
-                f"Showing the first {MAX_COMMANDS} snippets. "
-                "Use Voice Admin to search or filter the full list."
+                f"Copy buttons are shown beside the first {MAX_COPY_BUTTONS} items. "
+                "For other items, say 'copy snippet' followed by the name."
             )
 
     ui.add_space(8)
