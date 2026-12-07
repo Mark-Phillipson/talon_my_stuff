@@ -160,8 +160,6 @@ async def _render(ui):
             for label, value in _items:
                 async with scroll_ui.horizontal():
                     scroll_ui.add_space(16)
-                    # Use explicit RichText sizing for the main entries so
-                    # languages, categories and display values are easier to read.
                     if scroll_ui.button(label).clicked():
                         _select(value)
                     if _level == "commands" and scroll_ui.button("Copy").clicked():
@@ -171,6 +169,14 @@ async def _render(ui):
     ui.add_space(8)
     ui.separator()
     ui.add_space(8)
+    async with ui.horizontal():
+        ui.add_space(16)
+        ui.label("Copy: click Copy beside an item, or say 'copy snippet' followed by its name.")
+    ui.add_space(4)
+    async with ui.horizontal():
+        ui.add_space(16)
+        ui.label("This copies the item's SendKeys value to the clipboard.")
+    ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
         ui.label("Voice: say 'snippet' followed by an entry name.")
@@ -183,24 +189,15 @@ async def _render(ui):
 def _create_window():
     """Create a fresh window and register its renderer before it is shown."""
     window = Window()
-    # Start in the right-hand half of the primary display, with a tall,
-    # narrow layout. Keep a margin so the window remains inside the work area.
-    display = screen.main()
-    width = min(460, display.width * 0.34)
-    height = display.height * 0.84
-    x = display.x + display.width * 0.55 + 200
-    y = display.y + display.height * 0.08
-    rect = display.rect.copy()
-    rect.left = x
-    rect.top = y
-    rect.width = width
-    rect.height = height
-    window.rect = rect
-
-    # Configure the documented Window attributes before registering content.
+    # Avoid assigning Window.rect here. Talon's current Skia binding does
+    # not expose the MakeXYWH/MakeLTRB constructors used internally by the
+    # rect setter on some installations. Resize through the Window API instead.
     window.title = "Voice Admin Snippet Browser"
     window.resizable = True
     window.set_content(_render)
+
+    display = screen.main()
+    window.resize(min(460, int(display.width * 0.34)), int(display.height * 0.84))
     return window
 
 
