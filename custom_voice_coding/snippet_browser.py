@@ -3,6 +3,7 @@
 The browser is a native Talon egui window. It starts at languages, drills down
 through categories to commands, and hides after a command is inserted.
 """
+from datetime import datetime
 import egui
 from talon import Context, Module, actions, screen, ui
 from talon.egui import Window
@@ -27,6 +28,13 @@ _level = "languages"
 _language = None
 _category = None
 _items = []
+
+
+def _log(event, **details):
+    """Write timestamped snippet-browser lifecycle diagnostics to talon.log."""
+    suffix = " ".join(f"{key}={value!r}" for key, value in details.items())
+    timestamp = datetime.now().astimezone().isoformat(timespec="milliseconds")
+    print(f"[snippet-browser] {timestamp} {event}" + (f" {suffix}" if suffix else ""))
 
 
 def _set_items(items):
@@ -121,9 +129,11 @@ def _select(value):
         _level = "commands"
         _set_items(_commands(_language, _category))
     elif _level == "commands":
+        _log("snippet-selection", language=_language, category=_category, value=value)
         inserted = actions.user.insert_snippet_for(_language, _category, value)
+        _log("snippet-insertion-returned", inserted=inserted)
         if inserted:
-            hide_snippet_browser()
+            hide_snippet_browser(reason="snippet-inserted")
 
 
 async def _render(ui):
@@ -154,7 +164,8 @@ async def _render(ui):
         if _level != "languages" and ui.button("Languages").clicked():
             _show_languages()
         if ui.button("Close").clicked():
-            hide_snippet_browser()
+            _log("close-button-clicked", level=_level, item_count=len(_items))
+            hide_snippet_browser(reason="close-button")
 
     ui.add_space(8)
     ui.separator()
@@ -251,10 +262,15 @@ class Actions:
             # Always create a fresh, fully configured window. This avoids
             # retaining a stale egui Window after a Talon module reload.
             global _window
+            _log("show-start", previous_window_found=_target_window is not None)
             _window = _create_window()
+            _log("window-created", window_id=id(_window))
             _window.show()
+            _log("window-show-returned", window_id=id(_window))
             _window.focus()
+            _log("window-focus-returned", window_id=id(_window))
         except Exception as error:
+            _log("show-failed", error=repr(error))
             actions.app.notify(f"Could not open snippet browser: {error}")
 
     def hide_snippet_browser():
@@ -298,8 +314,23 @@ class Actions:
         actions.user.copy_snippet_for(_language, _category, value)
 
 
-def hide_snippet_browser():
+def hide_snippet_browser(reason="voice-command"):
     global _target_window
-    if _window:
-        _window.hide()
+    window = _window
+    _log(
+        "hide-start",
+        reason=reason,
+        window_id=id(window) if window else None,
+        target_window_found=_target_window is not None,
+        level=_level,
+        item_count=len(_items),
+    )
+    if window:
+        try:
+            window.hide()
+            _log("window-hide-returned", reason=reason, window_id=id(window))
+        except Exception as error:
+            _log("window-hide-failed", reason=reason, window_id=id(window), error=repr(error))
+            raise
     _target_window = None
+    _log("hide-complete", reason=reason)
