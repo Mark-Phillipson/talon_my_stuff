@@ -160,8 +160,6 @@ async def _render(ui):
             for label, value in _items:
                 async with scroll_ui.horizontal():
                     scroll_ui.add_space(16)
-                    # Use explicit RichText sizing for the main entries so
-                    # languages, categories and display values are easier to read.
                     if scroll_ui.button(label).clicked():
                         _select(value)
                     if _level == "commands" and scroll_ui.button("Copy").clicked():
@@ -171,6 +169,14 @@ async def _render(ui):
     ui.add_space(8)
     ui.separator()
     ui.add_space(8)
+    async with ui.horizontal():
+        ui.add_space(16)
+        ui.label("Copy: click Copy beside an item, or say 'copy snippet' followed by its name.")
+    ui.add_space(4)
+    async with ui.horizontal():
+        ui.add_space(16)
+        ui.label("This copies the item's SendKeys value to the clipboard.")
+    ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
         ui.label("Voice: say 'snippet' followed by an entry name.")
