@@ -189,15 +189,24 @@ async def _render(ui):
 def _create_window():
     """Create a fresh window and register its renderer before it is shown."""
     window = Window()
-    # Avoid assigning Window.rect here. Talon's current Skia binding does
-    # not expose the MakeXYWH/MakeLTRB constructors used internally by the
-    # rect setter on some installations. Resize through the Window API instead.
     window.title = "Voice Admin Snippet Browser"
     window.resizable = True
     window.set_content(_render)
 
     display = screen.main()
-    window.resize(min(460, int(display.width * 0.34)), int(display.height * 0.84))
+    width = min(460, int(display.width * 0.34))
+    height = int(display.height * 0.84)
+    x = display.x + display.width * 0.55 + 200
+    y = display.y + display.height * 0.08
+
+    # Mutate the existing Skia Rect rather than assigning Window.rect.
+    # The property setter invokes constructors missing from some Talon builds.
+    rect = window.rect
+    rect.left = x
+    rect.top = y
+    rect.width = width
+    rect.height = height
+    window.resize(width, height)
     return window
 
 
