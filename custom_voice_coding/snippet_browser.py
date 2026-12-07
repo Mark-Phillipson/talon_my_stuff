@@ -4,7 +4,7 @@ The browser is a native Talon egui window. It starts at languages, drills down
 through categories to commands, and hides after a command is inserted.
 """
 import egui
-from talon import Context, Module, actions, ui
+from talon import Context, Module, actions, screen, ui
 from talon.egui import Window
 
 try:
@@ -196,11 +196,8 @@ def _create_window():
     window.resizable = True
     window.set_content(_render)
 
-    display = ui.screens()[0] if ui.screens() else None
-    if display:
-        window.resize(min(460, int(display.width * 0.34)), int(display.height * 0.84))
-    else:
-        window.resize(460, 800)
+    display = screen.main()
+    window.resize(min(460, int(display.width * 0.34)), int(display.height * 0.84))
     return window
 
 
