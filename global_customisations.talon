@@ -359,3 +359,5 @@ slash command <user.text>:
     insert("/")
     sleep(20ms)
     insert(text)
+multi launch <user.text>:
+    user.run_application_voice_admin_windows_forms_multi_launch(text)
