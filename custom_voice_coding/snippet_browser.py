@@ -173,7 +173,7 @@ async def _render(ui):
     async with ui.horizontal():
         ui.add_space(16)
         if _level != "languages" and ui.add(
-            egui.Button("← Back").min_size(egui.vec2(105, 44))
+            egui.Button("Left <").min_size(egui.vec2(105, 44))
         ).clicked():
             if _level == "commands":
                 _level = "categories"
@@ -206,17 +206,17 @@ async def _render(ui):
                         # when a row is outside the first ten copy buttons.
                         if index < MAX_COPY_BUTTONS:
                             if scroll_ui.add(
-                                egui.Button("Copy").min_size(egui.vec2(100, 46))
+                                egui.Button("Copy").fill(egui.Color32.from_rgb(55, 105, 145)).min_size(egui.vec2(100, 46))
                             ).clicked():
                                 _schedule_copy_snippet(_language, _category, value)
                         else:
                             scroll_ui.add_space(108)
                         if scroll_ui.add(
-                            egui.Button(label).min_size(egui.vec2(280, 46))
+                            egui.Button(label).fill(egui.Color32.from_rgb(55, 125, 85)).min_size(egui.vec2(280, 46))
                         ).clicked():
                             _select(value)
                     elif scroll_ui.add(
-                        egui.Button(label).min_size(egui.vec2(380, 46))
+                        egui.Button(label).fill(\n                            egui.Color32.from_rgb(145, 105, 55)\n                        ).min_size(egui.vec2(380, 46))
                     ).clicked():
                         _select(value)
                 scroll_ui.add_space(6)
@@ -244,15 +244,22 @@ async def _render(ui):
     ui.add_space(8)
     async with ui.horizontal():
         ui.add_space(16)
+        if _level == "languages":
+            ui.label(f"{len(_items)} languages found.")
+        elif _level == "categories":
+            ui.label(f"{len(_items)} categories found for {_language}.")
+        elif _command_results_truncated:
+            ui.label(f"Showing {len(_items)} of more than {MAX_COMMANDS} snippets in {_category}.")
+        else:
+            ui.label(f"{len(_items)} snippets found in {_category}.")
+    ui.add_space(4)
+    async with ui.horizontal():
+        ui.add_space(16)
+        ui.label("Buttons: gold = language, amber = category, green = snippet, blue = Copy.")
+    ui.add_space(4)
+    async with ui.horizontal():
+        ui.add_space(16)
         ui.label("Copy: click Copy beside an item, or say 'copy snippet' followed by its name.")
-    ui.add_space(4)
-    async with ui.horizontal():
-        ui.add_space(16)
-        ui.label("This copies the item's SendKeys value to the clipboard.")
-    ui.add_space(4)
-    async with ui.horizontal():
-        ui.add_space(16)
-        ui.label("Voice: say 'snippet' followed by an entry name.")
     ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
