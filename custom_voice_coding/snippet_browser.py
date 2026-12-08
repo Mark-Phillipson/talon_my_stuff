@@ -5,7 +5,7 @@ through categories to commands, and hides after a command is inserted.
 """
 from datetime import datetime
 import egui
-from talon import Context, Module, actions, screen, ui
+from talon import Context, Module, actions, cron, screen, ui
 from talon.egui import Window
 
 try:
@@ -136,6 +136,23 @@ def _select(value):
             hide_snippet_browser(reason="snippet-inserted")
 
 
+def _copy_snippet(language, category, value):
+    """Run the copy action outside the egui rendering callback."""
+    _log("copy-start", language=language, category=category, value=value)
+    try:
+        actions.user.copy_snippet_for(language, category, value)
+        _log("copy-returned", language=language, category=category, value=value)
+    except Exception as error:
+        _log("copy-failed", language=language, category=category, value=value, error=repr(error))
+        raise
+
+
+def _schedule_copy_snippet(language, category, value):
+    """Defer clipboard and notification work until after the current UI frame."""
+    _log("copy-scheduled", language=language, category=category, value=value)
+    cron.after("100ms", lambda: _copy_snippet(language, category, value))
+
+
 async def _render(ui):
     global _level
 
@@ -183,7 +200,7 @@ async def _render(ui):
                         _select(value)
                     if _level == "commands" and index < MAX_COPY_BUTTONS:
                         if scroll_ui.button("Copy").clicked():
-                            actions.user.copy_snippet_for(_language, _category, value)
+                            _schedule_copy_snippet(_language, _category, value)
                 scroll_ui.add_space(6)
 
     if _level == "commands":
