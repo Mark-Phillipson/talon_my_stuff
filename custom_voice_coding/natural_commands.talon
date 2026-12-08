@@ -1,6 +1,6 @@
 #Use Bob Instead
-^(natural | nat) <user.text>$: user.bob_cli_send(text)
-^(natural | nat) dictate$:
+^natural <user.text>$: user.bob_cli_send(text)
+^natural dictate$:
     speech.disable()
     user.run_application_csharp_natural("dictate")
 ^bob <user.text>: user.bob_cli_send(text)
