@@ -367,9 +367,15 @@ def _create_window():
         y = display.y + 32
         _log("geometry-defaulted", left=x, top=y, width=width, height=height)
 
-    # Window.rect is the initial outer rectangle. Assign a fresh Skia Rect
-    # before show() so the native window is created at the saved position/size.
-    window.rect = skia.Rect.MakeXYWH(float(x), float(y), float(width), float(height))
+    # Window.rect returns a Skia Rect. Update its coordinates, then assign it
+    # back through the documented property setter before showing the window.
+    # Talon's bundled Skia wrapper does not expose the native MakeXYWH helper.
+    configured_rect = window.rect
+    configured_rect.left = float(x)
+    configured_rect.top = float(y)
+    configured_rect.width = float(width)
+    configured_rect.height = float(height)
+    window.rect = configured_rect
     configured_rect = window.rect
     _log(
         "geometry-configured",
