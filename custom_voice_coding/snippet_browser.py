@@ -71,7 +71,7 @@ def _save_window_geometry(window):
         }
         path = _window_geometry_path()
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(geometry, indent=2) + "\\n", encoding="utf-8")
+        path.write_text(json.dumps(geometry, indent=2) + "\n", encoding="utf-8")
         _log("geometry-saved", **geometry)
     except Exception as error:
         _log("geometry-save-failed", error=repr(error))
