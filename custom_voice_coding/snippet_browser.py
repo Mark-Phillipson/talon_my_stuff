@@ -87,6 +87,48 @@ def _save_window_geometry(window):
         _log("geometry-save-failed", error=repr(error))
 
 
+def _apply_saved_window_geometry():
+    """Apply persisted geometry to the native window after it has been shown."""
+    try:
+        saved = _load_window_geometry()
+        if not saved:
+            return
+
+        display = screen.main()
+        width = max(320, min(saved["width"], int(display.width) - 40))
+        height = max(360, min(saved["height"], int(display.height) - 40))
+        x = max(display.x, min(saved["left"], display.x + display.width - width))
+        y = max(display.y, min(saved["top"], display.y + display.height - height))
+
+        live_window = next(
+            (
+                candidate
+                for candidate in ui.windows()
+                if candidate.title == "Voice Admin Snippet Browser"
+            ),
+            None,
+        )
+        if live_window is None:
+            _log("geometry-apply-skipped", reason="native-window-not-found")
+            return
+
+        # The egui rectangle is only an initial rectangle. Move and resize the
+        # actual Talon OS window once it exists so egui's remembered layout
+        # cannot override the restored geometry.
+        live_window.move(x, y)
+        live_window.resize(width, height)
+        rect = live_window.rect
+        _log(
+            "geometry-applied",
+            left=int(round(rect.left)),
+            top=int(round(rect.top)),
+            width=int(round(rect.width)),
+            height=int(round(rect.height)),
+        )
+    except Exception as error:
+        _log("geometry-apply-failed", error=repr(error))
+
+
 def _set_items(items):
     global _items
     _items = list(items)
@@ -381,6 +423,8 @@ class Actions:
             _log("window-created", window_id=id(_window))
             _window.show()
             _log("window-show-returned", window_id=id(_window))
+            # Apply saved geometry after the native window has been created.
+            cron.after("100ms", _apply_saved_window_geometry)
             _window.focus()
             _log("window-focus-returned", window_id=id(_window))
         except Exception as error:
