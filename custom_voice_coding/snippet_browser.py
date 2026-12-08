@@ -60,9 +60,19 @@ def _load_window_geometry():
 
 
 def _save_window_geometry(window):
-    """Persist the current window rectangle outside the repository."""
+    """Persist the live OS window rectangle outside the repository."""
     try:
-        rect = window.rect
+        # talon.egui.Window.rect is its initial rectangle. Read the live
+        # rectangle from Talon's window manager after the user moves/resizes it.
+        live_window = next(
+            (
+                candidate
+                for candidate in ui.windows()
+                if candidate.title == "Voice Admin Snippet Browser"
+            ),
+            None,
+        )
+        rect = live_window.rect if live_window else window.rect
         geometry = {
             "left": int(round(rect.left)),
             "top": int(round(rect.top)),
@@ -71,8 +81,8 @@ def _save_window_geometry(window):
         }
         path = _window_geometry_path()
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(geometry, indent=2) + "\n", encoding="utf-8")
-        _log("geometry-saved", **geometry)
+        path.write_text(json.dumps(geometry, indent=2) + "\\n", encoding="utf-8")
+        _log("geometry-saved", live_window_found=live_window is not None, **geometry)
     except Exception as error:
         _log("geometry-save-failed", error=repr(error))
 
