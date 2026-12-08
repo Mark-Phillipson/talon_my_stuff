@@ -173,7 +173,7 @@ async def _render(ui):
     async with ui.horizontal():
         ui.add_space(16)
         if _level != "languages" and ui.add(
-            egui.Button("Left <").min_size(egui.vec2(105, 44))
+            egui.Button("Back").min_size(egui.vec2(105, 44))
         ).clicked():
             if _level == "commands":
                 _level = "categories"
