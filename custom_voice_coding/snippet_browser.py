@@ -172,15 +172,19 @@ async def _render(ui):
 
     async with ui.horizontal():
         ui.add_space(16)
-        if _level != "languages" and ui.button("← Back").clicked():
+        if _level != "languages" and ui.add(
+            egui.Button("← Back").min_size(egui.vec2(105, 44))
+        ).clicked():
             if _level == "commands":
                 _level = "categories"
                 _set_items(_categories(_language))
             else:
                 _show_languages()
-        if _level != "languages" and ui.button("Languages").clicked():
+        if _level != "languages" and ui.add(
+            egui.Button("Languages").min_size(egui.vec2(120, 44))
+        ).clicked():
             _show_languages()
-        if ui.button("Close").clicked():
+        if ui.add(egui.Button("Close").min_size(egui.vec2(100, 44))).clicked():
             _log("close-button-clicked", level=_level, item_count=len(_items))
             hide_snippet_browser(reason="close-button")
 
@@ -196,11 +200,25 @@ async def _render(ui):
             for index, (label, value) in enumerate(_items):
                 async with scroll_ui.horizontal():
                     scroll_ui.add_space(16)
-                    if scroll_ui.button(label).clicked():
+                    if _level == "commands":
+                        # Put Copy before the display-value button, matching
+                        # the spoken command order. Keep the columns aligned
+                        # when a row is outside the first ten copy buttons.
+                        if index < MAX_COPY_BUTTONS:
+                            if scroll_ui.add(
+                                egui.Button("Copy").min_size(egui.vec2(100, 46))
+                            ).clicked():
+                                _schedule_copy_snippet(_language, _category, value)
+                        else:
+                            scroll_ui.add_space(108)
+                        if scroll_ui.add(
+                            egui.Button(label).min_size(egui.vec2(280, 46))
+                        ).clicked():
+                            _select(value)
+                    elif scroll_ui.add(
+                        egui.Button(label).min_size(egui.vec2(380, 46))
+                    ).clicked():
                         _select(value)
-                    if _level == "commands" and index < MAX_COPY_BUTTONS:
-                        if scroll_ui.button("Copy").clicked():
-                            _schedule_copy_snippet(_language, _category, value)
                 scroll_ui.add_space(6)
 
     if _level == "commands":
