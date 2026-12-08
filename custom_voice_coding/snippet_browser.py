@@ -4,6 +4,8 @@ The browser is a native Talon egui window. It starts at languages, drills down
 through categories to commands, and hides after a command is inserted.
 """
 from datetime import datetime
+import json
+from pathlib import Path
 import egui
 from talon import Context, Module, actions, cron, screen, ui
 from talon.egui import Window
@@ -35,6 +37,44 @@ def _log(event, **details):
     suffix = " ".join(f"{key}={value!r}" for key, value in details.items())
     timestamp = datetime.now().astimezone().isoformat(timespec="milliseconds")
     print(f"[snippet-browser] {timestamp} {event}" + (f" {suffix}" if suffix else ""))
+
+
+def _window_geometry_path():
+    """Return a user-local path for the browser's saved window geometry."""
+    return Path(actions.path.talon_user()) / "snippet_browser_window.json"
+
+
+def _load_window_geometry():
+    """Load saved window geometry, returning None when no valid settings exist."""
+    try:
+        geometry = json.loads(_window_geometry_path().read_text(encoding="utf-8"))
+        keys = ("left", "top", "width", "height")
+        if not all(key in geometry for key in keys):
+            return None
+        return {key: int(round(float(geometry[key]))) for key in keys}
+    except FileNotFoundError:
+        return None
+    except Exception as error:
+        _log("geometry-load-failed", error=repr(error))
+        return None
+
+
+def _save_window_geometry(window):
+    """Persist the current window rectangle outside the repository."""
+    try:
+        rect = window.rect
+        geometry = {
+            "left": int(round(rect.left)),
+            "top": int(round(rect.top)),
+            "width": int(round(rect.width)),
+            "height": int(round(rect.height)),
+        }
+        path = _window_geometry_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(geometry, indent=2) + "\\n", encoding="utf-8")
+        _log("geometry-saved", **geometry)
+    except Exception as error:
+        _log("geometry-save-failed", error=repr(error))
 
 
 def _set_items(items):
@@ -274,17 +314,33 @@ async def _render(ui):
 
 
 def _create_window():
-    """Create a fresh window and register its renderer before it is shown."""
+    """Create a movable, resizable window using saved geometry when available."""
     window = Window()
     window.title = "Voice Admin Snippet Browser"
     window.resizable = True
+    window.draggable = True
+    window.decorated = True
     window.set_content(_render)
 
     display = screen.main()
-    width = min(460, int(display.width * 0.34))
-    height = int(display.height * 0.84)
-    x = display.x + display.width * 0.55 + 200
-    y = display.y + display.height * 0.08
+    saved = _load_window_geometry()
+    if saved:
+        # Keep the saved rectangle within the current primary display. This
+        # also recovers gracefully if the monitor layout or resolution changes.
+        width = max(320, min(saved["width"], int(display.width) - 40))
+        height = max(360, min(saved["height"], int(display.height) - 40))
+        x = max(display.x, min(saved["left"], display.x + display.width - width))
+        y = max(display.y, min(saved["top"], display.y + display.height - height))
+        _log("geometry-restored", left=x, top=y, width=width, height=height)
+    else:
+        # Start near the right edge with a margin, rather than calculating a
+        # position that can extend beyond the display on smaller monitors.
+        width = min(560, max(460, int(display.width * 0.34)))
+        width = min(width, int(display.width) - 40)
+        height = min(int(display.height * 0.84), int(display.height) - 64)
+        x = display.x + display.width - width - 32
+        y = display.y + 32
+        _log("geometry-defaulted", left=x, top=y, width=width, height=height)
 
     # Mutate the existing Skia Rect rather than assigning Window.rect.
     # The property setter invokes constructors missing from some Talon builds.
@@ -296,90 +352,3 @@ def _create_window():
     window.resize(width, height)
     return window
 
-
-@mod.action_class
-class Actions:
-    def show_snippet_browser():
-        """Open the snippet browser at the language list."""
-        try:
-            global _target_window
-            try:
-                _target_window = ui.active_window()
-            except Exception:
-                _target_window = None
-            _show_languages()
-            # Always create a fresh, fully configured window. This avoids
-            # retaining a stale egui Window after a Talon module reload.
-            global _window
-            _log("show-start", previous_window_found=_target_window is not None)
-            _window = _create_window()
-            _log("window-created", window_id=id(_window))
-            _window.show()
-            _log("window-show-returned", window_id=id(_window))
-            _window.focus()
-            _log("window-focus-returned", window_id=id(_window))
-        except Exception as error:
-            _log("show-failed", error=repr(error))
-            actions.app.notify(f"Could not open snippet browser: {error}")
-
-    def hide_snippet_browser():
-        """Hide the snippet browser without losing its current position."""
-        hide_snippet_browser()
-
-    def restore_snippet_target():
-        """Restore the application window that was active before browsing snippets."""
-        global _target_window
-        target = _target_window
-        _target_window = None
-        if target:
-            try:
-                target.focus()
-                actions.sleep("100ms")
-            except Exception as error:
-                actions.app.notify(f"Could not restore the previous application: {error}")
-
-    def snippet_browser_back():
-        """Move up one level in the snippet browser."""
-        global _level
-        if _level == "commands":
-            _level = "categories"
-            _set_items(_categories(_language))
-        elif _level == "categories":
-            _show_languages()
-
-    def snippet_browser_languages():
-        """Return directly to the language list."""
-        _show_languages()
-
-    def snippet_browser_select(value: str):
-        """Select the currently displayed language, category, or command."""
-        _select(value)
-
-    def snippet_browser_copy(value: str):
-        """Copy the selected command when the browser is showing commands."""
-        if _level != "commands":
-            actions.app.notify("Choose a snippet category before copying a command.")
-            return
-        actions.user.copy_snippet_for(_language, _category, value)
-
-
-def hide_snippet_browser(reason="voice-command"):
-    global _target_window
-    window = _window
-    _log(
-        "hide-start",
-        reason=reason,
-        window_id=id(window) if window else None,
-        target_window_found=_target_window is not None,
-        level=_level,
-        item_count=len(_items),
-    )
-    if window:
-        try:
-            window.hide()
-            _log("window-hide-returned", reason=reason, window_id=id(window))
-        except Exception as error:
-            _log("window-hide-failed", reason=reason, window_id=id(window), error=repr(error))
-            raise
-    _target_window = None
-    _log("hide-complete", reason=reason)
