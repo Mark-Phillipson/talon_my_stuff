@@ -136,7 +136,9 @@ def _apply_saved_window_geometry():
             width=int(round(before.width)),
             height=int(round(before.height)),
         )
-        live_window.move(x, y)
+        # Native window move coordinates are relative to the main display
+        # origin; the persisted rectangle uses absolute screen coordinates.
+        live_window.move(x - display.x, y - display.y)
         live_window.resize(width, height)
         rect = live_window.rect
         _log(
@@ -276,20 +278,20 @@ async def _render(ui):
         if _level == "languages":
             ui.label("Choose a main category")
         elif _level == "categories":
-            ui.colored_label(
-                egui.Color32.from_rgb(90, 75, 155),
-                f"Language: {_language}",
-            )
+            async with egui.Frame.none().fill(
+                egui.Color32.from_rgb(90, 75, 155)
+            ).inner_margin(8).show() as label_frame:
+                label_frame.label(f"Language: {_language}")
         else:
-            ui.colored_label(
-                egui.Color32.from_rgb(90, 75, 155),
-                _language,
-            )
+            async with egui.Frame.none().fill(
+                egui.Color32.from_rgb(90, 75, 155)
+            ).inner_margin(8).show() as language_frame:
+                language_frame.label(_language)
             ui.label(" / ")
-            ui.colored_label(
-                egui.Color32.from_rgb(190, 105, 35),
-                _category,
-            )
+            async with egui.Frame.none().fill(
+                egui.Color32.from_rgb(190, 105, 35)
+            ).inner_margin(8).show() as category_frame:
+                category_frame.label(_category)
     ui.add_space(10)
     ui.separator()
     ui.add_space(8)
