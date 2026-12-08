@@ -99,6 +99,19 @@ def _apply_saved_window_geometry():
         height = max(360, min(saved["height"], int(display.height) - 40))
         x = max(display.x, min(saved["left"], display.x + display.width - width))
         y = max(display.y, min(saved["top"], display.y + display.height - height))
+        _log(
+            "geometry-apply-request",
+            saved_left=saved["left"],
+            saved_top=saved["top"],
+            requested_left=x,
+            requested_top=y,
+            requested_width=width,
+            requested_height=height,
+            display_left=int(round(display.x)),
+            display_top=int(round(display.y)),
+            display_width=int(round(display.width)),
+            display_height=int(round(display.height)),
+        )
 
         live_window = next(
             (
@@ -115,6 +128,14 @@ def _apply_saved_window_geometry():
         # The egui rectangle is only an initial rectangle. Move and resize the
         # actual Talon OS window once it exists so egui's remembered layout
         # cannot override the restored geometry.
+        before = live_window.rect
+        _log(
+            "geometry-before-move",
+            left=int(round(before.left)),
+            top=int(round(before.top)),
+            width=int(round(before.width)),
+            height=int(round(before.height)),
+        )
         live_window.move(x, y)
         live_window.resize(width, height)
         rect = live_window.rect
@@ -255,9 +276,20 @@ async def _render(ui):
         if _level == "languages":
             ui.label("Choose a main category")
         elif _level == "categories":
-            ui.label(f"Language: {_language}")
+            ui.colored_label(
+                egui.Color32.from_rgb(90, 75, 155),
+                f"Language: {_language}",
+            )
         else:
-            ui.label(f"{_language}  /  {_category}")
+            ui.colored_label(
+                egui.Color32.from_rgb(90, 75, 155),
+                _language,
+            )
+            ui.label(" / ")
+            ui.colored_label(
+                egui.Color32.from_rgb(190, 105, 35),
+                _category,
+            )
     ui.add_space(10)
     ui.separator()
     ui.add_space(8)
