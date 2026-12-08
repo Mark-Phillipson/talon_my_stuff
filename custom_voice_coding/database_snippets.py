@@ -209,6 +209,20 @@ def _restore_snippet_target():
 
 @mod.action_class
 class Actions:
+    def refresh_snippet_lists():
+        """Reload all direct-command snippet vocabularies from VoiceLauncher."""
+        try:
+            _load_languages()
+            language_count = len(ctx.lists.get("user.snippet_language", {}))
+            category_count = len(ctx.lists.get("user.snippet_category", {}))
+            display_name_count = len(ctx.lists.get("user.snippet_display_name", {}))
+            actions.app.notify(
+                f"Snippet commands refreshed: {language_count} languages, "
+                f"{category_count} categories, {display_name_count} display names."
+            )
+        except Exception as error:
+            _notify_error(error)
+
     def load_snippet_categories(language: str):
         """Load categories for a spoken VoiceLauncher language."""
         try:
