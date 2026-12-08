@@ -4,6 +4,8 @@ The browser is a native Talon egui window. It starts at languages, drills down
 through categories to commands, and hides after a command is inserted.
 """
 from datetime import datetime
+import json
+from pathlib import Path
 import egui
 from talon import Context, Module, actions, cron, screen, ui
 from talon.egui import Window
@@ -21,6 +23,8 @@ ctx = Context()
 MAX_COMMANDS = 25
 MAX_COPY_BUTTONS = 10
 _command_results_truncated = False
+_search_text = egui.Mutable("")
+_all_items = []
 
 _window = None
 _target_window = None
@@ -37,9 +41,69 @@ def _log(event, **details):
     print(f"[snippet-browser] {timestamp} {event}" + (f" {suffix}" if suffix else ""))
 
 
-def _set_items(items):
+def _window_geometry_path():
+    """Return a user-local path for the browser's saved window geometry."""
+    return Path(actions.path.talon_user()) / "snippet_browser_window.json"
+
+
+def _load_window_geometry():
+    """Load saved window geometry, returning None when no valid settings exist."""
+    try:
+        geometry = json.loads(_window_geometry_path().read_text(encoding="utf-8"))
+        keys = ("left", "top", "width", "height")
+        if not all(key in geometry for key in keys):
+            return None
+        return {key: int(round(float(geometry[key]))) for key in keys}
+    except FileNotFoundError:
+        return None
+    except Exception as error:
+        _log("geometry-load-failed", error=repr(error))
+        return None
+
+
+def _save_window_geometry(window):
+    """Persist the live OS window rectangle outside the repository."""
+    try:
+        # talon.egui.Window.rect is its initial rectangle. Read the live
+        # rectangle from Talon's window manager after the user moves/resizes it.
+        live_window = next(
+            (
+                candidate
+                for candidate in ui.windows()
+                if candidate.title == "Voice Admin Snippet Browser"
+            ),
+            None,
+        )
+        rect = live_window.rect if live_window else window.rect
+        geometry = {
+            "left": int(round(rect.left)),
+            "top": int(round(rect.top)),
+            "width": int(round(rect.width)),
+            "height": int(round(rect.height)),
+        }
+        path = _window_geometry_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(geometry, indent=2) + "\n", encoding="utf-8")
+        _log("geometry-saved", live_window_found=live_window is not None, **geometry)
+    except Exception as error:
+        _log("geometry-save-failed", error=repr(error))
+
+
+def _set_items(items, reset_search=True):
+    global _items, _all_items
+    _all_items = list(items)
+    if reset_search:
+        _search_text.set("")
+    _apply_item_filter()
+
+
+def _apply_item_filter():
     global _items
-    _items = list(items)
+    query = _search_text.get().strip().casefold()
+    _items = [
+        item for item in _all_items
+        if not query or query in str(item[0]).casefold()
+    ]
     mapping = {}
     for label, value in _items:
         alias = snippets._spoken_form(label)
@@ -92,6 +156,7 @@ def _categories(language):
 
 def _commands(language, category):
     global _command_results_truncated
+    _log("commands-query-start", language=language, category=category)
     rows = snippets._query(
         """
         SELECT DISTINCT ci.Display_Value
@@ -103,12 +168,19 @@ def _commands(language, category):
           AND ci.Display_Value IS NOT NULL AND TRIM(ci.Display_Value) <> ''
           AND ci.SendKeys_Value IS NOT NULL AND TRIM(ci.SendKeys_Value) <> ''
         ORDER BY ci.Display_Value COLLATE NOCASE
-        LIMIT ?
         """,
-        (language, category, snippets.CATEGORY_TYPE, MAX_COMMANDS + 1),
+        (language, category, snippets.CATEGORY_TYPE),
     )
-    _command_results_truncated = len(rows) > MAX_COMMANDS
-    return [(row[0], row[0]) for row in rows[:MAX_COMMANDS] if row[0]]
+    _command_results_truncated = False
+    results = [(row[0], row[0]) for row in rows if row[0]]
+    _log(
+        "commands-query-complete",
+        language=language,
+        category=category,
+        result_count=len(results),
+        database_path=str(snippets.DATABASE_PATH),
+    )
+    return results
 
 
 def _show_languages():
@@ -156,6 +228,9 @@ def _schedule_copy_snippet(language, category, value):
 async def _render(ui):
     global _level
 
+    # Add a little breathing room above the coloured breadcrumb label.
+    ui.add_space(3)
+
     # Keep the renderer's root layout vertical. Apply the left inset to
     # individual rows so the scroll area can still claim the window height.
     async with ui.horizontal():
@@ -163,44 +238,100 @@ async def _render(ui):
         if _level == "languages":
             ui.label("Choose a main category")
         elif _level == "categories":
-            ui.label(f"Language: {_language}")
+            async with egui.Frame.none().fill(
+                egui.Color32.from_rgb(90, 75, 155)
+            ).inner_margin(8).show() as label_frame:
+                label_frame.label(f"Language: {_language}")
         else:
-            ui.label(f"{_language}  /  {_category}")
+            async with egui.Frame.none().fill(
+                egui.Color32.from_rgb(90, 75, 155)
+            ).inner_margin(8).show() as language_frame:
+                language_frame.label(_language)
+            ui.label(" / ")
+            async with egui.Frame.none().fill(
+                egui.Color32.from_rgb(190, 105, 35)
+            ).inner_margin(8).show() as category_frame:
+                category_frame.label(_category)
     ui.add_space(10)
     ui.separator()
     ui.add_space(8)
 
     async with ui.horizontal():
         ui.add_space(16)
-        if _level != "languages" and ui.button("← Back").clicked():
+        if _level != "languages" and ui.add(
+            egui.Button("Back").min_size(egui.vec2(105, 44))
+        ).clicked():
             if _level == "commands":
                 _level = "categories"
                 _set_items(_categories(_language))
             else:
                 _show_languages()
-        if _level != "languages" and ui.button("Languages").clicked():
+        if _level != "languages" and ui.add(
+            egui.Button("Languages").min_size(egui.vec2(120, 44))
+        ).clicked():
             _show_languages()
-        if ui.button("Close").clicked():
+        if ui.add(egui.Button("Close").min_size(egui.vec2(100, 44))).clicked():
             _log("close-button-clicked", level=_level, item_count=len(_items))
             hide_snippet_browser(reason="close-button")
 
     ui.add_space(8)
     ui.separator()
     ui.add_space(8)
+
+    if _level == "commands":
+        async with ui.horizontal():
+            ui.add_space(16)
+            ui.label("Search")
+            search_response = ui.add(
+                egui.TextEdit.singleline(_search_text)
+                .hint_text("Filter snippets by name...")
+                .desired_width(240)
+                .id_salt("snippet_browser_search")
+            )
+            if search_response.changed():
+                _apply_item_filter()
+        async with ui.horizontal():
+            ui.add_space(16)
+            ui.label(f"{len(_items)} matching snippets")
+
     if not _items:
         async with ui.horizontal():
             ui.add_space(16)
             ui.label("No entries were found at this level.")
     else:
-        async with egui.ScrollArea.vertical().auto_shrink(False).max_height(680).show() as scroll_ui:
+        # Let the list use the available window space while reserving room
+        # for the footer. The list scrolls independently when its content is taller.
+        list_height = max(160, ui.available_height() - 180)
+        async with egui.ScrollArea.vertical().auto_shrink(False).max_height(list_height).show() as scroll_ui:
             for index, (label, value) in enumerate(_items):
                 async with scroll_ui.horizontal():
                     scroll_ui.add_space(16)
-                    if scroll_ui.button(label).clicked():
-                        _select(value)
-                    if _level == "commands" and index < MAX_COPY_BUTTONS:
-                        if scroll_ui.button("Copy").clicked():
-                            _schedule_copy_snippet(_language, _category, value)
+                    if _level == "commands":
+                        # Put Copy before the display-value button, matching
+                        # the spoken command order. Keep the columns aligned
+                        # when a row is outside the first ten copy buttons.
+                        if index < MAX_COPY_BUTTONS:
+                            if scroll_ui.add(
+                                egui.Button("Copy").fill(egui.Color32.from_rgb(55, 105, 145)).min_size(egui.vec2(100, 46))
+                            ).clicked():
+                                _schedule_copy_snippet(_language, _category, value)
+                        else:
+                            scroll_ui.add_space(108)
+                        if scroll_ui.add(
+                            egui.Button(label).fill(egui.Color32.from_rgb(55, 125, 85)).min_size(egui.vec2(280, 46))
+                        ).clicked():
+                            _select(value)
+                    else:
+                        # Language choices and category choices use distinct colours.
+                        entry_colour = (
+                            egui.Color32.from_rgb(90, 75, 155)
+                            if _level == "languages"
+                            else egui.Color32.from_rgb(190, 105, 35)
+                        )
+                        if scroll_ui.add(
+                            egui.Button(label).fill(entry_colour).min_size(egui.vec2(380, 46))
+                        ).clicked():
+                            _select(value)
                 scroll_ui.add_space(6)
 
     if _level == "commands":
@@ -226,15 +357,22 @@ async def _render(ui):
     ui.add_space(8)
     async with ui.horizontal():
         ui.add_space(16)
+        if _level == "languages":
+            ui.label(f"{len(_items)} languages found.")
+        elif _level == "categories":
+            ui.label(f"{len(_items)} categories found for {_language}.")
+        elif _command_results_truncated:
+            ui.label(f"Showing {len(_items)} of more than {MAX_COMMANDS} snippets in {_category}.")
+        else:
+            ui.label(f"{len(_items)} snippets found in {_category}.")
+    ui.add_space(4)
+    async with ui.horizontal():
+        ui.add_space(16)
+        ui.label("Buttons: purple = language, orange = category, green = snippet, blue = Copy.")
+    ui.add_space(4)
+    async with ui.horizontal():
+        ui.add_space(16)
         ui.label("Copy: click Copy beside an item, or say 'copy snippet' followed by its name.")
-    ui.add_space(4)
-    async with ui.horizontal():
-        ui.add_space(16)
-        ui.label("This copies the item's SendKeys value to the clipboard.")
-    ui.add_space(4)
-    async with ui.horizontal():
-        ui.add_space(16)
-        ui.label("Voice: say 'snippet' followed by an entry name.")
     ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
@@ -242,28 +380,52 @@ async def _render(ui):
 
 
 def _create_window():
-    """Create a fresh window and register its renderer before it is shown."""
+    """Create a movable, resizable window using saved geometry when available."""
     window = Window()
     window.title = "Voice Admin Snippet Browser"
     window.resizable = True
+    window.draggable = True
+    window.decorated = True
     window.set_content(_render)
 
     display = screen.main()
-    width = min(460, int(display.width * 0.34))
-    height = int(display.height * 0.84)
-    x = display.x + display.width * 0.55 + 200
-    y = display.y + display.height * 0.08
+    saved = _load_window_geometry()
+    if saved:
+        # Keep the saved rectangle within the current primary display. This
+        # also recovers gracefully if the monitor layout or resolution changes.
+        width = max(320, min(saved["width"], int(display.width) - 40))
+        height = max(360, min(saved["height"], int(display.height) - 40))
+        x = max(display.x, min(saved["left"], display.x + display.width - width))
+        y = max(display.y, min(saved["top"], display.y + display.height - height))
+        _log("geometry-restored", left=x, top=y, width=width, height=height)
+    else:
+        # Start near the right edge with a margin, rather than calculating a
+        # position that can extend beyond the display on smaller monitors.
+        width = min(560, max(460, int(display.width * 0.34)))
+        width = min(width, int(display.width) - 40)
+        height = min(int(display.height * 0.84), int(display.height) - 64)
+        x = display.x + display.width - width - 32
+        y = display.y + 32
+        _log("geometry-defaulted", left=x, top=y, width=width, height=height)
 
-    # Mutate the existing Skia Rect rather than assigning Window.rect.
-    # The property setter invokes constructors missing from some Talon builds.
-    rect = window.rect
-    rect.left = x
-    rect.top = y
-    rect.width = width
-    rect.height = height
-    window.resize(width, height)
+    # Window.rect returns a Skia Rect. Update its coordinates, then assign it
+    # back through the documented property setter before showing the window.
+    # Talon's bundled Skia wrapper does not expose the native MakeXYWH helper.
+    configured_rect = window.rect
+    configured_rect.left = float(x)
+    configured_rect.top = float(y)
+    configured_rect.width = float(width)
+    configured_rect.height = float(height)
+    window.rect = configured_rect
+    configured_rect = window.rect
+    _log(
+        "geometry-configured",
+        left=int(round(configured_rect.left)),
+        top=int(round(configured_rect.top)),
+        width=int(round(configured_rect.width)),
+        height=int(round(configured_rect.height)),
+    )
     return window
-
 
 @mod.action_class
 class Actions:
@@ -344,6 +506,7 @@ def hide_snippet_browser(reason="voice-command"):
     )
     if window:
         try:
+            _save_window_geometry(window)
             window.hide()
             _log("window-hide-returned", reason=reason, window_id=id(window))
         except Exception as error:
