@@ -14,6 +14,8 @@ capital smash <user.text>:
 search list <user.text>: user.run_application_voice_admin_windows_forms(text)
 
 # Database-backed IntelliSense snippets:
+# Reload the database-backed vocabularies used by direct snippet commands.
+refresh snippet lists: user.refresh_snippet_lists()
 # Staged voice workflow: language -> category -> display value.
 {user.snippet_language} category:
     user.load_snippet_categories(snippet_language)
