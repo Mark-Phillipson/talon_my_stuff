@@ -127,6 +127,17 @@ class Actions:
         cwd = os.path.dirname(commandline)
         print(f"Launching WinFormsApp: {commandline} args={args} cwd={cwd}")
         ui.launch(path=commandline, args=args, cwd=cwd)
+    def run_application_voice_admin_windows_forms_multi_launch(group_name: str):
+        "Launches all applications in a Voice Admin multiple-launch group"
+        commandline = r"C:\\Users\\MPhil\\source\\repos\\VoiceLauncherBlazor\\WinFormsApp\\bin\\Release\\net11.0-windows\\WinFormsApp.exe"
+        name = (group_name or "").strip()
+        if not name:
+            print("A multiple-launch group name is required.")
+            return
+        args = ["/MultiLaunch", name]
+        cwd = os.path.dirname(commandline)
+        print(f"Launching Voice Admin multi-launch group: {name}; args={args} cwd={cwd}")
+        ui.launch(path=commandline, args=args, cwd=cwd)
     def run_application_clippy():
         "runs the VoiceAdmin Clippy command (opens clipboard history)"
         commandline = r"C:\\Users\\MPhil\\source\\repos\\VoiceLauncherBlazor\\WinFormsApp\\bin\\Release\\net11.0-windows\\WinFormsApp.exe"
