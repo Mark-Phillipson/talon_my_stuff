@@ -281,7 +281,7 @@ async def _render(ui):
     if _level == "commands":
         async with ui.horizontal():
             ui.add_space(16)
-            ui.label("Search (Alt+S)")
+            ui.label("Search")
             search_response = ui.add(
                 egui.TextEdit.singleline(_search_text)
                 .hint_text("Filter snippets by name...")
