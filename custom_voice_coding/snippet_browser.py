@@ -215,10 +215,17 @@ async def _render(ui):
                             egui.Button(label).fill(egui.Color32.from_rgb(55, 125, 85)).min_size(egui.vec2(280, 46))
                         ).clicked():
                             _select(value)
-                    elif scroll_ui.add(
-                        egui.Button(label).fill(\n                            egui.Color32.from_rgb(145, 105, 55)\n                        ).min_size(egui.vec2(380, 46))
-                    ).clicked():
-                        _select(value)
+                    else:
+                        # Language choices and category choices use distinct colours.
+                        entry_colour = (
+                            egui.Color32.from_rgb(145, 105, 55)
+                            if _level == "languages"
+                            else egui.Color32.from_rgb(155, 105, 45)
+                        )
+                        if scroll_ui.add(
+                            egui.Button(label).fill(entry_colour).min_size(egui.vec2(380, 46))
+                        ).clicked():
+                            _select(value)
                 scroll_ui.add_space(6)
 
     if _level == "commands":
