@@ -136,10 +136,12 @@ def _apply_saved_window_geometry():
             width=int(round(before.width)),
             height=int(round(before.height)),
         )
-        # Native window move coordinates are relative to the main display
-        # origin; the persisted rectangle uses absolute screen coordinates.
-        live_window.move(x - display.x, y - display.y)
-        live_window.resize(width, height)
+        # Window.move uses screen coordinates; keep the saved absolute position.
+        live_window.move(x, y)
+        # The native resize dimensions exclude the decorated window frame.
+        # Saved geometry is read from the outer rectangle, so compensate for
+        # the observed 2px horizontal and 32px vertical frame dimensions.
+        live_window.resize(max(320, width - 2), max(360, height - 32))
         rect = live_window.rect
         _log(
             "geometry-applied",
