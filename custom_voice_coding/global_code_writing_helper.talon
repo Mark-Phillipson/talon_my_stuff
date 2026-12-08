@@ -14,6 +14,8 @@ capital smash <user.text>:
 search list <user.text>: user.run_application_voice_admin_windows_forms(text)
 
 # Database-backed IntelliSense snippets:
+# Reload the database-backed vocabularies used by direct snippet commands.
+refresh snippet lists: user.refresh_snippet_lists()
 # Staged voice workflow: language -> category -> display value.
 {user.snippet_language} category:
     user.load_snippet_categories(snippet_language)
@@ -22,9 +24,8 @@ search list <user.text>: user.run_application_voice_admin_windows_forms(text)
 {user.snippet_display_value}:
     user.insert_snippet_value(snippet_display_value)
 
-# Direct form: "snip folder desktop" (Not Applicable language).
-snip {user.snippet_category} {user.snippet_display_name}:
-    user.insert_snippet_for("Not Applicable", snippet_category, snippet_display_name)
+# "snip" is already an alias in snippet_language for Not Applicable,
+# so the generic three-part rule handles both direct command forms.
 {user.snippet_language} {user.snippet_category} {user.snippet_display_name}:
     user.insert_snippet_for(snippet_language, snippet_category, snippet_display_name)
 
