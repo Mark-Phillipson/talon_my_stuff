@@ -218,9 +218,9 @@ async def _render(ui):
                     else:
                         # Language choices and category choices use distinct colours.
                         entry_colour = (
-                            egui.Color32.from_rgb(145, 105, 55)
+                            egui.Color32.from_rgb(90, 75, 155)
                             if _level == "languages"
-                            else egui.Color32.from_rgb(155, 105, 45)
+                            else egui.Color32.from_rgb(190, 105, 35)
                         )
                         if scroll_ui.add(
                             egui.Button(label).fill(entry_colour).min_size(egui.vec2(380, 46))
@@ -262,7 +262,7 @@ async def _render(ui):
     ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
-        ui.label("Buttons: gold = language, amber = category, green = snippet, blue = Copy.")
+        ui.label("Buttons: purple = language, orange = category, green = snippet, blue = Copy.")
     ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
