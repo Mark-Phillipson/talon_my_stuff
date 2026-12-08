@@ -362,3 +362,90 @@ def _create_window():
     window.resize(width, height)
     return window
 
+@mod.action_class
+class Actions:
+    def show_snippet_browser():
+        """Open the snippet browser at the language list."""
+        try:
+            global _target_window
+            try:
+                _target_window = ui.active_window()
+            except Exception:
+                _target_window = None
+            _show_languages()
+            # Always create a fresh, fully configured window. This avoids
+            # retaining a stale egui Window after a Talon module reload.
+            global _window
+            _log("show-start", previous_window_found=_target_window is not None)
+            _window = _create_window()
+            _log("window-created", window_id=id(_window))
+            _window.show()
+            _log("window-show-returned", window_id=id(_window))
+            _window.focus()
+            _log("window-focus-returned", window_id=id(_window))
+        except Exception as error:
+            _log("show-failed", error=repr(error))
+            actions.app.notify(f"Could not open snippet browser: {error}")
+
+    def hide_snippet_browser():
+        """Hide the snippet browser without losing its current position."""
+        hide_snippet_browser()
+
+    def restore_snippet_target():
+        """Restore the application window that was active before browsing snippets."""
+        global _target_window
+        target = _target_window
+        _target_window = None
+        if target:
+            try:
+                target.focus()
+                actions.sleep("100ms")
+            except Exception as error:
+                actions.app.notify(f"Could not restore the previous application: {error}")
+
+    def snippet_browser_back():
+        """Move up one level in the snippet browser."""
+        global _level
+        if _level == "commands":
+            _level = "categories"
+            _set_items(_categories(_language))
+        elif _level == "categories":
+            _show_languages()
+
+    def snippet_browser_languages():
+        """Return directly to the language list."""
+        _show_languages()
+
+    def snippet_browser_select(value: str):
+        """Select the currently displayed language, category, or command."""
+        _select(value)
+
+    def snippet_browser_copy(value: str):
+        """Copy the selected command when the browser is showing commands."""
+        if _level != "commands":
+            actions.app.notify("Choose a snippet category before copying a command.")
+            return
+        actions.user.copy_snippet_for(_language, _category, value)
+
+
+def hide_snippet_browser(reason="voice-command"):
+    global _target_window
+    window = _window
+    _log(
+        "hide-start",
+        reason=reason,
+        window_id=id(window) if window else None,
+        target_window_found=_target_window is not None,
+        level=_level,
+        item_count=len(_items),
+    )
+    if window:
+        try:
+            _save_window_geometry(window)
+            window.hide()
+            _log("window-hide-returned", reason=reason, window_id=id(window))
+        except Exception as error:
+            _log("window-hide-failed", reason=reason, window_id=id(window), error=repr(error))
+            raise
+    _target_window = None
+    _log("hide-complete", reason=reason)
