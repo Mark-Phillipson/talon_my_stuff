@@ -273,6 +273,9 @@ def _schedule_copy_snippet(language, category, value):
 async def _render(ui):
     global _level
 
+    # Add a little breathing room above the coloured breadcrumb label.
+    ui.add_space(3)
+
     # Keep the renderer's root layout vertical. Apply the left inset to
     # individual rows so the scroll area can still claim the window height.
     async with ui.horizontal():
