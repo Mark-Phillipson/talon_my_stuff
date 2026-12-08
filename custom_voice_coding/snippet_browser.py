@@ -23,6 +23,8 @@ ctx = Context()
 MAX_COMMANDS = 25
 MAX_COPY_BUTTONS = 10
 _command_results_truncated = False
+_search_text = egui.Mutable("")
+_all_items = []
 
 _window = None
 _target_window = None
@@ -87,9 +89,21 @@ def _save_window_geometry(window):
         _log("geometry-save-failed", error=repr(error))
 
 
-def _set_items(items):
+def _set_items(items, reset_search=True):
+    global _items, _all_items
+    _all_items = list(items)
+    if reset_search:
+        _search_text.set("")
+    _apply_item_filter()
+
+
+def _apply_item_filter():
     global _items
-    _items = list(items)
+    query = _search_text.get().strip().casefold()
+    _items = [
+        item for item in _all_items
+        if not query or query in str(item[0]).casefold()
+    ]
     mapping = {}
     for label, value in _items:
         alias = snippets._spoken_form(label)
@@ -255,6 +269,22 @@ async def _render(ui):
     ui.add_space(8)
     ui.separator()
     ui.add_space(8)
+
+    if _level == "commands":
+        async with ui.horizontal():
+            ui.add_space(16)
+            ui.label("Search (Alt+S)")
+            search_response = ui.add(
+                egui.TextEdit.singleline(_search_text)
+                .hint_text("Filter snippets by name...")
+                .desired_width(320)
+                .id_salt("snippet_browser_search")
+            )
+            if ui.input().consume_key(egui.Modifiers.ALT, egui.Key.S):
+                search_response.request_focus()
+            if search_response.changed():
+                _apply_item_filter()
+
     if not _items:
         async with ui.horizontal():
             ui.add_space(16)
