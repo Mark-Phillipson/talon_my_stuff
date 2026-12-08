@@ -167,12 +167,11 @@ def _commands(language, category):
           AND ci.Display_Value IS NOT NULL AND TRIM(ci.Display_Value) <> ''
           AND ci.SendKeys_Value IS NOT NULL AND TRIM(ci.SendKeys_Value) <> ''
         ORDER BY ci.Display_Value COLLATE NOCASE
-        LIMIT ?
         """,
-        (language, category, snippets.CATEGORY_TYPE, MAX_COMMANDS + 1),
+        (language, category, snippets.CATEGORY_TYPE),
     )
-    _command_results_truncated = len(rows) > MAX_COMMANDS
-    return [(row[0], row[0]) for row in rows[:MAX_COMMANDS] if row[0]]
+    _command_results_truncated = False
+    return [(row[0], row[0]) for row in rows if row[0]]
 
 
 def _show_languages():
