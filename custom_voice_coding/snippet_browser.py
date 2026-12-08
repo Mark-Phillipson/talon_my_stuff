@@ -273,23 +273,29 @@ async def _render(ui):
         async with ui.horizontal():
             ui.add_space(16)
             ui.label("Search (Alt+S)")
+            focus_search = ui.input().consume_key(egui.Modifiers.ALT, egui.Key.S)
             search_response = ui.add(
                 egui.TextEdit.singleline(_search_text)
                 .hint_text("Filter snippets by name...")
                 .desired_width(320)
                 .id_salt("snippet_browser_search")
             )
-            if ui.input().consume_key(egui.Modifiers.ALT, egui.Key.S):
+            if focus_search:
                 search_response.request_focus()
+                _log("search-focus-requested", shortcut="Alt+S")
             if search_response.changed():
                 _apply_item_filter()
+            ui.label(f"{len(_items)} matching snippets")
 
     if not _items:
         async with ui.horizontal():
             ui.add_space(16)
             ui.label("No entries were found at this level.")
     else:
-        async with egui.ScrollArea.vertical().auto_shrink(False).max_height(680).show() as scroll_ui:
+        # Reserve room for the status/footer so the command list cannot push
+        # those controls beyond the bottom of the window. The list itself scrolls.
+        list_height = max(120, min(500, ui.available_height() - 180))
+        async with egui.ScrollArea.vertical().auto_shrink(False).max_height(list_height).show() as scroll_ui:
             for index, (label, value) in enumerate(_items):
                 async with scroll_ui.horizontal():
                     scroll_ui.add_space(16)
