@@ -228,12 +228,6 @@ def _schedule_copy_snippet(language, category, value):
 async def _render(ui):
     global _level
 
-    # Consume the shortcut at the root before child widgets can claim it.
-    focus_search = (
-        _level == "commands"
-        and ui.input().consume_key(egui.Modifiers.ALT, egui.Key.S)
-    )
-
     # Add a little breathing room above the coloured breadcrumb label.
     ui.add_space(3)
 
@@ -294,9 +288,6 @@ async def _render(ui):
                 .desired_width(240)
                 .id_salt("snippet_browser_search")
             )
-            if focus_search:
-                search_response.request_focus()
-                _log("search-focus-requested", shortcut="Alt+S")
             if search_response.changed():
                 _apply_item_filter()
         async with ui.horizontal():
@@ -308,11 +299,10 @@ async def _render(ui):
             ui.add_space(16)
             ui.label("No entries were found at this level.")
     else:
-        # Use a predictable height rather than querying available_height().
-        # Some Talon egui builds stop rendering the frame when that API is absent.
-        # The list scrolls independently and the footer remains in normal layout.
-        list_height = 520 if _level == "languages" else 360
-        async with egui.ScrollArea.vertical().auto_shrink(True).max_height(list_height).show() as scroll_ui:
+        # Let the list use the available window space while reserving room
+        # for the footer. The list scrolls independently when its content is taller.
+        list_height = max(160, ui.available_height() - 180)
+        async with egui.ScrollArea.vertical().auto_shrink(False).max_height(list_height).show() as scroll_ui:
             for index, (label, value) in enumerate(_items):
                 async with scroll_ui.horizontal():
                     scroll_ui.add_space(16)
