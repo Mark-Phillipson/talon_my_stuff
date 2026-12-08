@@ -7,7 +7,6 @@ from datetime import datetime
 import json
 from pathlib import Path
 import egui
-import skia
 from talon import Context, Module, actions, cron, screen, ui
 from talon.egui import Window
 
