@@ -643,8 +643,6 @@ go to:
     mouse_click(0)
     sleep(30ms)
     key(')
-hold escape: key(esc:down)
-release escape: key(esc:up)
 [lay] mine:
     key(s)
     sleep(30ms)
