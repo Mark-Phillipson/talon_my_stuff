@@ -288,3 +288,11 @@ edit beginning:
     key(f2)
     sleep(200ms)
     key(home)
+sub (report | form | object):
+    key(shift-f10)
+    sleep(200ms)
+    key(w)
+    sleep(200ms)
+    key(w)
+    sleep(200ms)
+    key(enter)

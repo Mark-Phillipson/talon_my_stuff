@@ -148,8 +148,8 @@ chat with database:
     insert("dotnet run -c Release")
     sleep(100ms)
     key(enter)
-git clone: insert("git clone ")
-git pull: insert("git pull")
+(git | get) clone: insert("git clone ")
+(git | get) pull: insert("git pull")
 make directory: insert("mkdir ")
 dotnet build release:
     insert("dotnet build -c Release")

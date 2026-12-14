@@ -8,6 +8,12 @@
     key(super-alt-space)
     sleep(0.05)
     key(<)
+^window walker [<user.text>]$:
+    key(super-alt-space)
+    sleep(0.05)
+    key(<)
+    sleep(0.05)
+    insert(text)
 ^code walker [<user.text>]$:
     key(super-alt-space)
     sleep(0.05)

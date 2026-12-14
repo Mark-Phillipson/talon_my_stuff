@@ -546,3 +546,5 @@ manage models:
     key(ctrl-alt-.)
     sleep(100ms)
     key(shift-tab)
+export CSV:
+    key(ctrl-alt-backspace)

@@ -352,7 +352,7 @@ global search:
 [open] folder walker:
     user.run_application_voice_admin_windows_forms("Folder Walker")
 
-[open] speech file search:
+[open] [speech] file search:
     user.run_application_voice_admin_windows_forms("Speech File Search")
 task view: key(super-tab)
 slash command <user.text>:
@@ -361,3 +361,9 @@ slash command <user.text>:
     insert(text)
 multi launch <user.text>:
     user.run_application_voice_admin_windows_forms_multi_launch(text)
+cola: insert(":")
+colon: 
+    insert(":talon")
+    key(shift-ctrl-left)
+press control w:
+    key(ctrl-w)

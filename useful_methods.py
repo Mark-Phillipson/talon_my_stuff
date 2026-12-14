@@ -2,6 +2,68 @@ from talon import Module, actions, ctrl
 import random, os, time, re
 from datetime import datetime
 import subprocess
+import ctypes
+
+
+MOUSEEVENTF_MOVE = 0x0001
+MOUSEEVENTF_LEFTDOWN = 0x0002
+MOUSEEVENTF_LEFTUP = 0x0004
+MOUSEEVENTF_RIGHTDOWN = 0x0008
+MOUSEEVENTF_RIGHTUP = 0x0010
+MOUSEEVENTF_MIDDLEDOWN = 0x0020
+MOUSEEVENTF_MIDDLEUP = 0x0040
+MOUSEEVENTF_ABSOLUTE = 0x8000
+MOUSEEVENTF_VIRTUALDESK = 0x4000
+
+
+class POINT(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+
+class MOUSEINPUT(ctypes.Structure):
+    _fields_ = [
+        ("dx", ctypes.c_long),
+        ("dy", ctypes.c_long),
+        ("mouseData", ctypes.c_ulong),
+        ("dwFlags", ctypes.c_ulong),
+        ("time", ctypes.c_ulong),
+        ("dwExtraInfo", ctypes.c_size_t),
+    ]
+
+
+class INPUT(ctypes.Structure):
+    _fields_ = [("type", ctypes.c_ulong), ("mouse", MOUSEINPUT)]
+
+
+def _send_raw_mouse_event(flags: int, dx: int = 0, dy: int = 0):
+    event = INPUT()
+    event.type = 0
+    event.mouse.dx = dx
+    event.mouse.dy = dy
+    event.mouse.dwFlags = flags
+    sent = ctypes.windll.user32.SendInput(
+        1, ctypes.byref(event), ctypes.sizeof(event)
+    )
+    if sent != 1:
+        raise RuntimeError(f"SendInput failed: {ctypes.WinError().strerror}")
+
+
+def _sync_raw_mouse_position():
+    point = POINT()
+    if not ctypes.windll.user32.GetCursorPos(ctypes.byref(point)):
+        raise RuntimeError(f"GetCursorPos failed: {ctypes.WinError().strerror}")
+
+    left = ctypes.windll.user32.GetSystemMetrics(76)
+    top = ctypes.windll.user32.GetSystemMetrics(77)
+    width = ctypes.windll.user32.GetSystemMetrics(78)
+    height = ctypes.windll.user32.GetSystemMetrics(79)
+    x = round((point.x - left) * 65535 / max(width - 1, 1))
+    y = round((point.y - top) * 65535 / max(height - 1, 1))
+    _send_raw_mouse_event(
+        MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
+        x,
+        y,
+    )
 
 
 mod = Module()
@@ -348,13 +410,27 @@ class Actions:
             print(f"Error toggling Windows sound output: {e}")
 
     def game_click(button: int = 0):
-        """Custom click for games that might need the lower-level approach"""
-        ctrl.mouse_click(button, hold=16000)
+        """Click after synchronizing the cursor for Raw Input games."""
+        button_events = {
+            0: (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
+            1: (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
+            2: (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP),
+        }
+        if button not in button_events:
+            raise ValueError(f"Unsupported game mouse button: {button}")
+
+        down, up = button_events[button]
+        _sync_raw_mouse_position()
+        time.sleep(0.01)
+        _send_raw_mouse_event(down)
+        time.sleep(0.016)
+        _send_raw_mouse_event(up)
+
     def game_double_click(button: int = 0):
-        """Custom double click for games that might need lower-level approach"""
-        ctrl.mouse_click(button, hold=16000)
-        time.sleep(1)
-        ctrl.mouse_click(button, hold=16000)
+        """Double-click after synchronizing each click for a Raw Input game."""
+        actions.user.game_click(button)
+        time.sleep(0.1)
+        actions.user.game_click(button)
     def mouse_hold_seconds(button: int = 0, seconds: float = 1.0):
         """Hold the mouse button down for a specified number of seconds."""
         print("Holding mouse button", button, "for", seconds, "seconds")
