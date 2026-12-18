@@ -190,6 +190,14 @@ def _show_languages():
     _set_items(_languages())
 
 
+def _show_categories(language):
+    """Open the category level directly when the language is already known."""
+    global _level, _language, _category, _command_results_truncated
+    _level, _language, _category = "categories", language, None
+    _command_results_truncated = False
+    _set_items(_categories(language))
+
+
 def _select(value):
     global _level, _language, _category
     if _level == "languages":
@@ -427,30 +435,45 @@ def _create_window():
     )
     return window
 
+def _open_snippet_browser(language=None):
+    """Open a fresh browser window, optionally bypassing language selection."""
+    global _target_window, _window
+    try:
+        try:
+            _target_window = ui.active_window()
+        except Exception:
+            _target_window = None
+        if language is None:
+            _show_languages()
+        else:
+            _show_categories(language)
+        # Always create a fresh, fully configured window. This avoids
+        # retaining a stale egui Window after a Talon module reload.
+        _log(
+            "show-start",
+            previous_window_found=_target_window is not None,
+            language=language,
+        )
+        _window = _create_window()
+        _log("window-created", window_id=id(_window))
+        _window.show()
+        _log("window-show-returned", window_id=id(_window))
+        _window.focus()
+        _log("window-focus-returned", window_id=id(_window))
+    except Exception as error:
+        _log("show-failed", error=repr(error), language=language)
+        actions.app.notify(f"Could not open snippet browser: {error}")
+
+
 @mod.action_class
 class Actions:
     def show_snippet_browser():
         """Open the snippet browser at the language list."""
-        try:
-            global _target_window
-            try:
-                _target_window = ui.active_window()
-            except Exception:
-                _target_window = None
-            _show_languages()
-            # Always create a fresh, fully configured window. This avoids
-            # retaining a stale egui Window after a Talon module reload.
-            global _window
-            _log("show-start", previous_window_found=_target_window is not None)
-            _window = _create_window()
-            _log("window-created", window_id=id(_window))
-            _window.show()
-            _log("window-show-returned", window_id=id(_window))
-            _window.focus()
-            _log("window-focus-returned", window_id=id(_window))
-        except Exception as error:
-            _log("show-failed", error=repr(error))
-            actions.app.notify(f"Could not open snippet browser: {error}")
+        _open_snippet_browser()
+
+    def show_snippet_categories(language: str):
+        """Open the snippet browser directly at categories for a language."""
+        _open_snippet_browser(language)
 
     def hide_snippet_browser():
         """Hide the snippet browser without losing its current position."""
