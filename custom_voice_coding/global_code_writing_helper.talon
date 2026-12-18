@@ -17,7 +17,7 @@ search list <user.text>: user.run_application_voice_admin_windows_forms(text)
 # Reload the database-backed vocabularies used by direct snippet commands.
 refresh snippet lists: user.refresh_snippet_lists()
 # Staged voice workflow: language -> category -> display value.
-{user.snippet_language} category:
+{user.snippet_language} (category | categories):
     user.load_snippet_categories(snippet_language)
 {user.snippet_language} {user.snippet_language_category}:
     user.load_snippet_values(snippet_language, snippet_language_category)
@@ -35,6 +35,7 @@ snippets back: user.snippet_browser_back()
 snippets languages: user.snippet_browser_languages()
 snippets close: user.hide_snippet_browser()
 snippet {user.snippet_browser_item}: user.snippet_browser_select(snippet_browser_item)
+snippet copy {user.snippet_browser_item}: user.snippet_browser_copy(snippet_browser_item)
 copy snippet {user.snippet_browser_item}: user.snippet_browser_copy(snippet_browser_item)
 
 launch {user.launcher_category}:

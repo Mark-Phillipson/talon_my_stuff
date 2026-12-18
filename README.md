@@ -71,7 +71,8 @@ The database is opened read-only at
 
 Voice workflows:
 - Direct: say `snip folder desktop` to resolve language, category, and display name in one phrase.
-- Browse: say `browse snippets`, select a language, then a category, then a display name. Use the navigation commands documented below to move backwards.
+- Browse all languages: say `browse snippets`, then select a language, category, and display name.
+- Browse a known language: say `C sharp category` (substitute the language name) to open the browser directly at that language's category list, then select a category and display name.
 
 Direct commands resolve the complete language/category/display-name triple
 against the database. The browser refreshes its lists from the same database
@@ -99,11 +100,14 @@ words) while the original database value remains the value inserted.
 
 ### Talon snippet browser
 
-Say `browse snippets` to open the native Talon egui browser. It starts with
-all active languages, including the `Not Applicable` database language (also
-available as `snip`). Select a language to see its categories, then select a
-category to see its snippet display names. Each entry can be selected by voice
-using `snippet <entry name>` or by clicking its on-screen button.
+Say `browse snippets` to open the native Talon egui browser at the language
+list. It includes all active languages, including the `Not Applicable`
+database language (also available as `snip`). If the language is already
+known, say `C sharp category` (using the required language name) to open the
+same browser directly at that language's categories, skipping language
+selection. Select a category to see its snippet display names. Each entry can
+be selected by voice using `snippet <entry name>` or by clicking its on-screen
+button.
 
 Navigation commands:
 - `snippets back` — return to the previous level.

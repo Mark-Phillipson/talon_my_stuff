@@ -224,15 +224,9 @@ class Actions:
             _notify_error(error)
 
     def load_snippet_categories(language: str):
-        """Load categories for a spoken VoiceLauncher language."""
+        """Open the snippet browser directly at the selected language's categories."""
         try:
-            _load_categories(language)
-            categories = ctx.lists.get("user.snippet_language_category", {})
-            if not categories:
-                actions.app.notify(f"No snippet categories found for {language}.")
-            else:
-                names = ", ".join(sorted(categories.keys()))
-                actions.app.notify(f"{len(categories)} categories for {language}: {names}")
+            actions.user.show_snippet_categories(language)
         except Exception as error:
             _notify_error(error)
 
