@@ -522,14 +522,7 @@ manage hover:
     key(enter)
 ^please [<user.text>]$: insert(" " + text)
 
-(git | get) stage file: user.vscode("git.stage")
-(git | get) unstage file: user.vscode("git.unstage")
-(git | get) stage all: user.vscode("git.stageAll")
-(git | get) commit: user.vscode("git.commit")
-(git | get) push: user.vscode("git.push")
-(git | get) pull: user.vscode("git.pull")
-(git | get) open change: user.vscode("git.openChange")
-files (latest | recent): user.vscode("workbench.action.openRecent")
+tofiles (latest | recent): user.vscode("workbench.action.openRecent")
 open recent: user.vscode("workbench.action.openRecent")
 queue message: key(alt-enter)
 show copilot:
