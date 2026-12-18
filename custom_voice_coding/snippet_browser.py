@@ -298,7 +298,8 @@ async def _render(ui):
             search_response = ui.add(
                 egui.TextEdit.singleline(_search_text)
                 .hint_text(filter_hint)
-                .font(egui.FontId.proportional(18.0))
+                .font_id(egui.FontId.proportional(18.0))
+                .min_size(egui.vec2(320, 42))
                 .desired_width(320)
                 .id_salt("snippet_browser_search")
             )
