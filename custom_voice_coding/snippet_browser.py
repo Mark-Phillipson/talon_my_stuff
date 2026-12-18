@@ -24,6 +24,7 @@ MAX_COMMANDS = 25
 MAX_COPY_BUTTONS = 10
 _command_results_truncated = False
 _search_text = egui.Mutable("")
+_focus_search = False
 _all_items = []
 
 _window = None
@@ -90,10 +91,12 @@ def _save_window_geometry(window):
 
 
 def _set_items(items, reset_search=True):
-    global _items, _all_items
+    global _items, _all_items, _focus_search
     _all_items = list(items)
     if reset_search:
         _search_text.set("")
+        # Focus the filter whenever navigation enters a searchable level.
+        _focus_search = _level in ("categories", "commands")
     _apply_item_filter()
 
 
@@ -234,7 +237,7 @@ def _schedule_copy_snippet(language, category, value):
 
 
 async def _render(ui):
-    global _level
+    global _level, _focus_search
 
     # Add a little breathing room above the coloured breadcrumb label.
     ui.add_space(3)
@@ -303,6 +306,9 @@ async def _render(ui):
                 .desired_width(320)
                 .id_salt("snippet_browser_search")
             )
+            if _focus_search:
+                search_response.request_focus()
+                _focus_search = False
             if search_response.changed():
                 _apply_item_filter()
         async with ui.horizontal():
