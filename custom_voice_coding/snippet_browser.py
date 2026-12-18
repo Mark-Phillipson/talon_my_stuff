@@ -286,26 +286,36 @@ async def _render(ui):
     ui.separator()
     ui.add_space(8)
 
-    if _level == "commands":
+    if _level in ("categories", "commands"):
         async with ui.horizontal():
             ui.add_space(16)
-            ui.label("Search")
+            ui.label("Filter")
+            filter_hint = (
+                "Filter categories by name..."
+                if _level == "categories"
+                else "Filter snippets by name..."
+            )
             search_response = ui.add(
                 egui.TextEdit.singleline(_search_text)
-                .hint_text("Filter snippets by name...")
-                .desired_width(240)
+                .hint_text(filter_hint)
+                .font(egui.FontId.proportional(18.0))
+                .desired_width(320)
                 .id_salt("snippet_browser_search")
             )
             if search_response.changed():
                 _apply_item_filter()
         async with ui.horizontal():
             ui.add_space(16)
-            ui.label(f"{len(_items)} matching snippets")
+            item_type = "categories" if _level == "categories" else "snippets"
+            ui.label(f"{len(_items)} matching {item_type}")
 
     if not _items:
         async with ui.horizontal():
             ui.add_space(16)
-            ui.label("No entries were found at this level.")
+            if _level == "categories" and _search_text.get().strip():
+                ui.label("No matching categories were found.")
+            else:
+                ui.label("No entries were found at this level.")
     else:
         # Let the list use the available window space while reserving room
         # for the footer. The list scrolls independently when its content is taller.
