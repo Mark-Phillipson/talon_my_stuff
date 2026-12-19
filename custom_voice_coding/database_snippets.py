@@ -120,6 +120,14 @@ def _load_languages():
     _load_all_categories()
     _load_all_display_names()
 
+    # The two-part grammar rule
+    # {user.snippet_language} {user.snippet_language_category}
+    # needs this language-specific list ready before the first utterance.
+    # Preload Not Applicable categories at Talon startup; do not open the
+    # snippet browser as a side effect of loading the vocabulary.
+    if any(value == "Not Applicable" for _, value in languages):
+        _load_categories("Not Applicable")
+
 
 def _load_all_categories():
     rows = _query(
