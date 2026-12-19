@@ -29,7 +29,7 @@ refresh snippet lists: user.refresh_snippet_lists()
 {user.snippet_language} {user.snippet_category} {user.snippet_display_name}:
     user.insert_snippet_for(snippet_language, snippet_category, snippet_display_name)
 
-# Browse languages, categories and commands in the Talon egui window.
+# Browse languages, categories and snippets in the Talon egui window.
 browse snippets: user.show_snippet_browser()
 snippets back: user.snippet_browser_back()
 snippets languages: user.snippet_browser_languages()

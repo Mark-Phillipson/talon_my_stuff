@@ -24,6 +24,7 @@ ctx_default.lists["user.launcher_category"] = {
 "Web Links": "Web Links",
 "Work Links": "Work Links",
 "AI Chat": "AIChat",
+"Repositories": "Repositories",
 "Talon Search": "Talon Search",
 "VSCode Projects": "VSCode Projects",
 "VS Code Projects": "VSCode Projects",
