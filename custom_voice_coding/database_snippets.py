@@ -236,8 +236,11 @@ class Actions:
             _notify_error(error)
 
     def load_snippet_categories(language: str):
-        """Open the snippet browser directly at the selected language's categories."""
+        """Load the selected language's categories and open the browser."""
         try:
+            # Populate the dynamic Talon list before the next spoken command
+            # needs to recognise a category such as "snippet".
+            _load_categories(language)
             actions.user.show_snippet_categories(language)
         except Exception as error:
             _notify_error(error)
