@@ -23,9 +23,7 @@ refresh snippet lists: user.refresh_snippet_lists()
     user.load_snippet_values(snippet_language, snippet_language_category)
 entity snippet:
     user.load_snippet_values("entity", "snippet")
-# Explicit pronunciation variants for Blazor, bypassing dynamic-list recognition.
-(blazor | blazer) snippet:
-    user.load_snippet_values("Blazor", "snippet")
+# Blazor/Blazer are language-list aliases; use the normal language/category command.
 {user.snippet_display_value}:
     user.insert_snippet_value(snippet_display_value)
 
