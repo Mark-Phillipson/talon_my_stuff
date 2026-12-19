@@ -147,7 +147,7 @@ def _categories(language):
         FROM CustomIntelliSense AS ci
         INNER JOIN Languages AS l ON l.ID = ci.LanguageID
         INNER JOIN Categories AS c ON c.ID = ci.CategoryID
-        WHERE l.Active = 1 AND l.Language = ? AND c.Category_Type = ?
+        WHERE l.Active = 1 AND l.Language COLLATE NOCASE = ? AND c.Category_Type = ?
           AND ci.Display_Value IS NOT NULL AND TRIM(ci.Display_Value) <> ''
           AND ci.SendKeys_Value IS NOT NULL AND TRIM(ci.SendKeys_Value) <> ''
         ORDER BY c.Category COLLATE NOCASE
@@ -166,7 +166,7 @@ def _commands(language, category):
         FROM CustomIntelliSense AS ci
         INNER JOIN Languages AS l ON l.ID = ci.LanguageID
         INNER JOIN Categories AS c ON c.ID = ci.CategoryID
-        WHERE l.Active = 1 AND l.Language = ? AND c.Category = ?
+        WHERE l.Active = 1 AND l.Language COLLATE NOCASE = ? AND c.Category COLLATE NOCASE = ?
           AND c.Category_Type = ?
           AND ci.Display_Value IS NOT NULL AND TRIM(ci.Display_Value) <> ''
           AND ci.SendKeys_Value IS NOT NULL AND TRIM(ci.SendKeys_Value) <> ''
