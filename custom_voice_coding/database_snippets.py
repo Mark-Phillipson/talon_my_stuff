@@ -23,6 +23,12 @@ DATABASE_PATH = (
 )
 CATEGORY_TYPE = "IntelliSense Command"
 
+# Additional spoken forms for language names that speech recognition may
+# transcribe incorrectly. Each alias resolves to the canonical database value.
+SNIPPET_LANGUAGE_ALIASES = {
+    "Blazor": ("Blazer",),
+}
+
 
 def _connect():
     """Open the user's VoiceLauncher database without allowing writes."""
@@ -66,7 +72,13 @@ def _set_list(name, values):
         # Keep the natural "c sharp" form and also accept "see sharp".
         if str(value).strip().casefold() == "c#":
             aliases.append("see sharp")
+        if name == "snippet_language":
+            for canonical_value, spoken_aliases in SNIPPET_LANGUAGE_ALIASES.items():
+                if str(value).casefold() == canonical_value.casefold():
+                    aliases.extend(_spoken_form(alias) for alias in spoken_aliases)
         for alias in aliases:
+            if not alias:
+                continue
             if alias in mapping and mapping[alias] != value:
                 print(f"Skipping ambiguous Talon alias {alias!r} in {name!r}")
                 continue
@@ -157,7 +169,7 @@ def _load_categories(language):
         INNER JOIN Languages AS l ON l.ID = ci.LanguageID
         INNER JOIN Categories AS c ON c.ID = ci.CategoryID
         WHERE l.Active = 1
-          AND l.Language = ?
+          AND l.Language COLLATE NOCASE = ?
           AND c.Category_Type = ?
           AND ci.Display_Value IS NOT NULL
           AND TRIM(ci.Display_Value) <> ''
@@ -178,8 +190,8 @@ def _load_snippets(language, category):
         INNER JOIN Languages AS l ON l.ID = ci.LanguageID
         INNER JOIN Categories AS c ON c.ID = ci.CategoryID
         WHERE l.Active = 1
-          AND l.Language = ?
-          AND c.Category = ?
+          AND l.Language COLLATE NOCASE = ?
+          AND c.Category COLLATE NOCASE = ?
           AND c.Category_Type = ?
           AND ci.Display_Value IS NOT NULL
           AND TRIM(ci.Display_Value) <> ''
@@ -224,22 +236,20 @@ class Actions:
             _notify_error(error)
 
     def load_snippet_categories(language: str):
-        """Open the snippet browser directly at the selected language's categories."""
+        """Load the selected language's categories and open the browser."""
         try:
+            # Populate the dynamic Talon list before the next spoken command
+            # needs to recognise a category such as "snippet".
+            _load_categories(language)
             actions.user.show_snippet_categories(language)
         except Exception as error:
             _notify_error(error)
 
     def load_snippet_values(language: str, category: str):
-        """Load snippet display names for a language and category."""
+        """Load snippet names and open the browser at the selected category."""
         try:
             _load_snippets(language, category)
-            snippets = ctx.lists.get("user.snippet_display_value", {})
-            if not snippets:
-                actions.app.notify(f"No snippets found for {language}, {category}.")
-            else:
-                names = ", ".join(sorted(snippets.keys()))
-                actions.app.notify(f"{len(snippets)} snippets for {language}, {category}: {names}")
+            actions.user.show_snippet_values(language, category)
         except Exception as error:
             _notify_error(error)
 
@@ -259,8 +269,8 @@ class Actions:
                 INNER JOIN Languages AS l ON l.ID = ci.LanguageID
                 INNER JOIN Categories AS c ON c.ID = ci.CategoryID
                 WHERE l.Active = 1
-                  AND l.Language = ?
-                  AND c.Category = ?
+                  AND l.Language COLLATE NOCASE = ?
+                  AND c.Category COLLATE NOCASE = ?
                   AND c.Category_Type = ?
                   AND ci.Display_Value = ?
                   AND ci.SendKeys_Value IS NOT NULL
@@ -298,8 +308,8 @@ class Actions:
                 INNER JOIN Languages AS l ON l.ID = ci.LanguageID
                 INNER JOIN Categories AS c ON c.ID = ci.CategoryID
                 WHERE l.Active = 1
-                  AND l.Language = ?
-                  AND c.Category = ?
+                  AND l.Language COLLATE NOCASE = ?
+                  AND c.Category COLLATE NOCASE = ?
                   AND c.Category_Type = ?
                   AND ci.Display_Value = ?
                   AND ci.SendKeys_Value IS NOT NULL
