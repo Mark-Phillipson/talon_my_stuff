@@ -258,17 +258,17 @@ async def _render(ui):
             async with egui.Frame.none().fill(
                 egui.Color32.from_rgb(90, 75, 155)
             ).inner_margin(8).show() as label_frame:
-                label_frame.label(f"Language: {_language}")
+                label_frame.label(egui.RichText(f"Language: {_language}").color(egui.Color32.white()).size(20).strong())
         else:
             async with egui.Frame.none().fill(
                 egui.Color32.from_rgb(90, 75, 155)
             ).inner_margin(8).show() as language_frame:
-                language_frame.label(_language)
+                language_frame.label(egui.RichText(f"Language: {_language}").color(egui.Color32.white()).size(20).strong())
             ui.label(" / ")
             async with egui.Frame.none().fill(
                 egui.Color32.from_rgb(155, 85, 25)
             ).inner_margin(8).show() as category_frame:
-                category_frame.label(_category)
+                category_frame.label(egui.RichText(f"Category: {_category}").color(egui.Color32.white()).size(20).strong())
     ui.add_space(10)
     ui.separator()
     ui.add_space(8)
