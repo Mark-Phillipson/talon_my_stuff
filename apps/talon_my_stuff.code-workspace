@@ -60,14 +60,7 @@
 		"cursorless.hatEnablement.shapes": {
 			"bolt": true,
 			"curve": true,
-			"fox": true,
-			"frame": true,
-			"play": true,
-			"wing": true,
-			"hole": true,
-			"ex": true,
-			"crosshairs": true,
-			"eye": true
+			"wing": true
 		}
 	}
 }

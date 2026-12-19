@@ -21,6 +21,8 @@ refresh snippet lists: user.refresh_snippet_lists()
     user.load_snippet_categories(snippet_language)
 {user.snippet_language} {user.snippet_language_category}:
     user.load_snippet_values(snippet_language, snippet_language_category)
+entity snippet:
+    user.load_snippet_values("entity", "snippet")
 {user.snippet_display_value}:
     user.insert_snippet_value(snippet_display_value)
 
