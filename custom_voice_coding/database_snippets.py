@@ -23,6 +23,12 @@ DATABASE_PATH = (
 )
 CATEGORY_TYPE = "IntelliSense Command"
 
+# Additional spoken forms for language names that speech recognition may
+# transcribe incorrectly. Each alias resolves to the canonical database value.
+SNIPPET_LANGUAGE_ALIASES = {
+    "Blazor": ("Blazer",),
+}
+
 
 def _connect():
     """Open the user's VoiceLauncher database without allowing writes."""
@@ -66,7 +72,13 @@ def _set_list(name, values):
         # Keep the natural "c sharp" form and also accept "see sharp".
         if str(value).strip().casefold() == "c#":
             aliases.append("see sharp")
+        if name == "snippet_language":
+            for canonical_value, spoken_aliases in SNIPPET_LANGUAGE_ALIASES.items():
+                if str(value).casefold() == canonical_value.casefold():
+                    aliases.extend(_spoken_form(alias) for alias in spoken_aliases)
         for alias in aliases:
+            if not alias:
+                continue
             if alias in mapping and mapping[alias] != value:
                 print(f"Skipping ambiguous Talon alias {alias!r} in {name!r}")
                 continue
