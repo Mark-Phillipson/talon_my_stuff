@@ -258,17 +258,17 @@ async def _render(ui):
             async with egui.Frame.none().fill(
                 egui.Color32.from_rgb(90, 75, 155)
             ).inner_margin(8).show() as label_frame:
-                label_frame.label(f"Language: {_language}")
+                label_frame.label(egui.RichText(f"Language: {_language}").color(egui.Color32.white()).size(20).strong())
         else:
             async with egui.Frame.none().fill(
                 egui.Color32.from_rgb(90, 75, 155)
             ).inner_margin(8).show() as language_frame:
-                language_frame.label(_language)
+                language_frame.label(egui.RichText(f"Language: {_language}").color(egui.Color32.white()).size(20).strong())
             ui.label(" / ")
             async with egui.Frame.none().fill(
-                egui.Color32.from_rgb(190, 105, 35)
+                egui.Color32.from_rgb(155, 85, 25)
             ).inner_margin(8).show() as category_frame:
-                category_frame.label(_category)
+                category_frame.label(egui.RichText(f"Category: {_category}").color(egui.Color32.white()).size(20).strong())
     ui.add_space(10)
     ui.separator()
     ui.add_space(8)
@@ -276,7 +276,7 @@ async def _render(ui):
     async with ui.horizontal():
         ui.add_space(16)
         if _level != "languages" and ui.add(
-            egui.Button("Back").min_size(egui.vec2(105, 44))
+            egui.Button(egui.RichText("Back").color(egui.Color32.white()).size(18).strong()).min_size(egui.vec2(105, 44))
         ).clicked():
             if _level == "commands":
                 _level = "categories"
@@ -284,10 +284,10 @@ async def _render(ui):
             else:
                 _show_languages()
         if _level != "languages" and ui.add(
-            egui.Button("Languages").min_size(egui.vec2(120, 44))
+            egui.Button(egui.RichText("Languages").color(egui.Color32.white()).size(18).strong()).min_size(egui.vec2(120, 44))
         ).clicked():
             _show_languages()
-        if ui.add(egui.Button("Close").min_size(egui.vec2(100, 44))).clicked():
+        if ui.add(egui.Button(egui.RichText("Close").color(egui.Color32.white()).size(18).strong()).min_size(egui.vec2(100, 44))).clicked():
             _log("close-button-clicked", level=_level, item_count=len(_items))
             hide_snippet_browser(reason="close-button")
 
@@ -343,13 +343,13 @@ async def _render(ui):
                         # when a row is outside the first ten copy buttons.
                         if index < MAX_COPY_BUTTONS:
                             if scroll_ui.add(
-                                egui.Button("Copy").fill(egui.Color32.from_rgb(55, 105, 145)).min_size(egui.vec2(100, 46))
+                                egui.Button(egui.RichText("Copy").color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(45, 95, 135)).min_size(egui.vec2(100, 46))
                             ).clicked():
                                 _schedule_copy_snippet(_language, _category, value)
                         else:
                             scroll_ui.add_space(108)
                         if scroll_ui.add(
-                            egui.Button(label).fill(egui.Color32.from_rgb(55, 125, 85)).min_size(egui.vec2(280, 46))
+                            egui.Button(egui.RichText(label).color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(40, 110, 75)).min_size(egui.vec2(280, 46))
                         ).clicked():
                             _select(value)
                     else:
@@ -357,10 +357,10 @@ async def _render(ui):
                         entry_colour = (
                             egui.Color32.from_rgb(90, 75, 155)
                             if _level == "languages"
-                            else egui.Color32.from_rgb(190, 105, 35)
+                            else egui.Color32.from_rgb(155, 85, 25)
                         )
                         if scroll_ui.add(
-                            egui.Button(label).fill(entry_colour).min_size(egui.vec2(380, 46))
+                            egui.Button(egui.RichText(label).color(egui.Color32.white()).size(18).strong()).fill(entry_colour).min_size(egui.vec2(380, 46))
                         ).clicked():
                             _select(value)
                 scroll_ui.add_space(6)
