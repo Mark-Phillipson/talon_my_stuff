@@ -21,11 +21,8 @@ refresh snippet lists: user.refresh_snippet_lists()
     user.load_snippet_categories(snippet_language)
 {user.snippet_language} {user.snippet_language_category}:
     user.load_snippet_values(snippet_language, snippet_language_category)
-entity snippet:
-    user.load_snippet_values("entity", "snippet")
-# Blazor/Blazer are language-list aliases; use the normal language/category command.
 {user.snippet_display_value}:
-    user.insert_snippet_value(snippet_display_value)
+    user.insert_sharpsnippet_value(snippet_display_value)
 
 # "snip" is already an alias in snippet_language for Not Applicable,
 # so the generic three-part rule handles both direct command forms.
@@ -40,6 +37,8 @@ snippets close: user.hide_snippet_browser()
 snippet {user.snippet_browser_item}: user.snippet_browser_select(snippet_browser_item)
 snippet copy {user.snippet_browser_item}: user.snippet_browser_copy(snippet_browser_item)
 copy snippet {user.snippet_browser_item}: user.snippet_browser_copy(snippet_browser_item)
+(blazor | blazer) {user.snippet_language_category}:
+    user.cload_snippet_values("Blazor", snippet_language_category)
 
 launch {user.launcher_category}:
     user.run_application_voice_admin_windows_forms_launcher(launcher_category)
