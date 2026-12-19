@@ -231,15 +231,10 @@ class Actions:
             _notify_error(error)
 
     def load_snippet_values(language: str, category: str):
-        """Load snippet display names for a language and category."""
+        """Load snippet names and open the browser at the selected category."""
         try:
             _load_snippets(language, category)
-            snippets = ctx.lists.get("user.snippet_display_value", {})
-            if not snippets:
-                actions.app.notify(f"No snippets found for {language}, {category}.")
-            else:
-                names = ", ".join(sorted(snippets.keys()))
-                actions.app.notify(f"{len(snippets)} snippets for {language}, {category}: {names}")
+            actions.user.show_snippet_values(language, category)
         except Exception as error:
             _notify_error(error)
 
