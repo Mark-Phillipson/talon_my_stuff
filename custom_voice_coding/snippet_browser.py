@@ -200,6 +200,12 @@ def _show_categories(language):
     _command_results_truncated = False
     _set_items(_categories(language))
 
+def _show_commands(language, category):
+    """Open the snippet level directly for a known language and category."""
+    global _level, _language, _category
+    _level, _language, _category = "commands", language, category
+    _set_items(_commands(language, category))
+
 
 def _select(value):
     global _level, _language, _category
@@ -452,8 +458,9 @@ def _create_window():
     )
     return window
 
-def _open_snippet_browser(language=None):
-    """Open a fresh browser window, optionally bypassing language selection."""
+def _open_snippet_browser(language=None, category=None):
+    """Open a fresh browser window at languages, categories, or snippets."""
+
     global _target_window, _window
     try:
         try:
@@ -462,14 +469,17 @@ def _open_snippet_browser(language=None):
             _target_window = None
         if language is None:
             _show_languages()
-        else:
+        elif category is None:
             _show_categories(language)
+        else:
+            _show_commands(language, category)
         # Always create a fresh, fully configured window. This avoids
         # retaining a stale egui Window after a Talon module reload.
         _log(
             "show-start",
             previous_window_found=_target_window is not None,
             language=language,
+            category=category,
         )
         _window = _create_window()
         _log("window-created", window_id=id(_window))
@@ -478,7 +488,7 @@ def _open_snippet_browser(language=None):
         _window.focus()
         _log("window-focus-returned", window_id=id(_window))
     except Exception as error:
-        _log("show-failed", error=repr(error), language=language)
+        _log("show-failed", error=repr(error), language=language, category=category)
         actions.app.notify(f"Could not open snippet browser: {error}")
 
 
@@ -491,6 +501,10 @@ class Actions:
     def show_snippet_categories(language: str):
         """Open the snippet browser directly at categories for a language."""
         _open_snippet_browser(language)
+
+    def show_snippet_values(language: str, category: str):
+        """Open the snippet browser directly at snippets for a language/category."""
+        _open_snippet_browser(language, category)
 
     def hide_snippet_browser():
         """Hide the snippet browser without losing its current position."""
