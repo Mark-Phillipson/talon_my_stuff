@@ -37,8 +37,6 @@ snippets close: user.hide_snippet_browser()
 snippet {user.snippet_browser_item}: user.snippet_browser_select(snippet_browser_item)
 snippet copy {user.snippet_browser_item}: user.snippet_browser_copy(snippet_browser_item)
 copy snippet {user.snippet_browser_item}: user.snippet_browser_copy(snippet_browser_item)
-(blazor | blazer) {user.snippet_language_category}:
-    user.cload_snippet_values("Blazor", snippet_language_category)
 
 launch {user.launcher_category}:
     user.run_application_voice_admin_windows_forms_launcher(launcher_category)
