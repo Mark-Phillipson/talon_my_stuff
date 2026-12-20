@@ -53,11 +53,6 @@ title: /Frontline Command — Tactical Operations/i
 # Second stage: after saying "team two", append a location or direction.
 # Ctrl+Alt+C focuses the command field; the game keeps the caret at the end
 # after the team shortcut has inserted its selector.
-[game] {user.game_location_command}:
-    key(ctrl-alt-c)
-    insert(" {user.game_location_command}")
-    key(enter)
-
 [game] {user.game_action_command}:
     key(ctrl-alt-c)
     insert(" {user.game_action_command}")
