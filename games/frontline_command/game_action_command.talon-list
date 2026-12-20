@@ -1,0 +1,10 @@
+list: user.game_action_command
+-
+attack: attack
+engage: engage
+dig in: dig in
+entrench: entrench
+fortify: fortify
+stop: stop
+halt: halt
+hold position: hold position

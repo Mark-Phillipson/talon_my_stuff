@@ -1,0 +1,60 @@
+list: user.game_location_command
+-
+north: north
+north east: north east
+east: east
+south east: south east
+south: south
+south west: south west
+west: west
+north west: north west
+grid alpha one: grid A1
+grid alpha two: grid A2
+grid alpha three: grid A3
+grid alpha four: grid A4
+grid alpha five: grid A5
+grid alpha six: grid A6
+grid alpha seven: grid A7
+grid alpha eight: grid A8
+grid alpha nine: grid A9
+grid alpha ten: grid A10
+grid bravo one: grid B1
+grid bravo two: grid B2
+grid bravo three: grid B3
+grid bravo four: grid B4
+grid bravo five: grid B5
+grid bravo six: grid B6
+grid bravo seven: grid B7
+grid bravo eight: grid B8
+grid bravo nine: grid B9
+grid bravo ten: grid B10
+grid charlie one: grid C1
+grid charlie two: grid C2
+grid charlie three: grid C3
+grid charlie four: grid C4
+grid charlie five: grid C5
+grid charlie six: grid C6
+grid charlie seven: grid C7
+grid charlie eight: grid C8
+grid charlie nine: grid C9
+grid charlie ten: grid C10
+grid delta one: grid D1
+grid delta two: grid D2
+grid delta three: grid D3
+grid delta four: grid D4
+grid delta five: grid D5
+grid delta six: grid D6
+grid delta seven: grid D7
+grid delta eight: grid D8
+grid delta nine: grid D9
+grid delta ten: grid D10
+grid echo one: grid E1
+grid echo two: grid E2
+grid echo three: grid E3
+grid echo four: grid E4
+grid echo five: grid E5
+grid echo six: grid E6
+grid echo seven: grid E7
+grid echo eight: grid E8
+grid echo nine: grid E9
+grid echo ten: grid E10

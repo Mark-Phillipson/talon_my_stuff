@@ -1,0 +1,10 @@
+list: user.game_general_command
+-
+status: status
+status report: status report
+situation report: situation report
+help: help
+pause: pause
+resume: resume
+restart: restart
+restart operation: restart operation
