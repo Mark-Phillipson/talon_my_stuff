@@ -1,0 +1,20 @@
+list: user.game_selector
+-
+all: all
+team one: team 1
+team two: team 2
+team three: team 3
+team four: team 4
+section one: section 1
+section two: section 2
+section three: section 3
+section four: section 4
+squad one: squad 1
+squad two: squad 2
+squad three: squad 3
+squad four: squad 4
+tanks: tanks
+tank: tank
+infantry: infantry
+rifle sections: rifle sections
+rifle section: rifle section
