@@ -1,5 +1,6 @@
 # Frontline Command tactical orders.
-# Each command focuses the game's command field, inserts the order and submits it.
+# The word "game" is optional. A team can be selected first, then a
+# destination or action can be spoken as a separate utterance.
 os: windows
 app.exe: msedge.exe
 title: /Frontline Command — Tactical Operations/i
@@ -29,6 +30,42 @@ title: /Frontline Command — Tactical Operations/i
 [game] {user.game_general_command}:
     key(ctrl-alt-c)
     insert("{user.game_general_command}")
+    key(enter)
+
+# Second stage: after saying "team two", append a location or direction.
+# Ctrl+Alt+C focuses the command field; the game keeps the caret at the end
+# after the team shortcut has inserted its selector.
+[game] {user.game_location_command}:
+    key(ctrl-alt-c)
+    insert(" {user.game_location_command}")
+    key(enter)
+
+[game] {user.game_action_command}:
+    key(ctrl-alt-c)
+    insert(" {user.game_action_command}")
+    key(enter)
+
+[game] {user.game_action_command} {user.game_location_command}:
+    key(ctrl-alt-c)
+    insert(" {user.game_action_command} {user.game_location_command}")
+    key(enter)
+
+# Second stage: after saying "team two", append a location or direction.
+# Ctrl+Alt+C focuses the command field; the game keeps the caret at the end
+# after the team shortcut has inserted its selector.
+[game] {user.game_location_command}:
+    key(ctrl-alt-c)
+    insert(" {user.game_location_command}")
+    key(enter)
+
+[game] {user.game_action_command}:
+    key(ctrl-alt-c)
+    insert(" {user.game_action_command}")
+    key(enter)
+
+[game] {user.game_action_command} {user.game_location_command}:
+    key(ctrl-alt-c)
+    insert(" {user.game_action_command} {user.game_location_command}")
     key(enter)
 
 [game] {user.game_location_command}:
