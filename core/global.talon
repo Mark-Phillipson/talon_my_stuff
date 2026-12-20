@@ -31,8 +31,7 @@ mouse last position:
 talon lists show [<user.text>]: user.show_talon_lists(user.text or "")
 start twitch bot:
     user.system_command("c:/Users/MPhil/source/repos/TwitchBot01/launch-bot.bat")
-position: user.move_cursor_to_gaze_point()
-tab clothes: user.tab_close_wrapper()
+tab (clothes | close | closed): user.tab_close_wrapper()
 (ask it) | (basket):
     insert("?")
     sleep(200ms)
