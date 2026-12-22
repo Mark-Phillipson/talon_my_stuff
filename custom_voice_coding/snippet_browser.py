@@ -416,7 +416,7 @@ def _create_window():
     window.title = "Voice Admin Snippet Browser"
     window.resizable = True
     window.draggable = True
-    window.decorated = True
+    window.decorated = False
     window.set_content(_render)
 
     display = screen.main()
