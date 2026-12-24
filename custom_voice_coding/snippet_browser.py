@@ -247,75 +247,48 @@ def _schedule_copy_snippet(language, category, value):
 
 
 async def _copy_shortcut_index(ui):
-    """Return the visible Copy-button index pressed with Alt+number, if any."""
+    """Return the visible Copy-button index pressed with its symbol shortcut."""
     global _copy_shortcut_held_key
     if _level != "commands" or not _items:
         return None
 
-    keys = (
-        egui.Key.Num1,
-        egui.Key.Num2,
-        egui.Key.Num3,
-        egui.Key.Num4,
-        egui.Key.Num5,
-        egui.Key.Num6,
-        egui.Key.Num7,
-        egui.Key.Num8,
-        egui.Key.Num9,
-        egui.Key.Num0,
+    # UK keyboard layout: these symbols are produced with Shift plus the
+    # corresponding number key. Plus is the shifted equals key.
+    shortcuts = (
+        ("!", egui.Key.Num1),
+        ("£", egui.Key.Num3),
+        ("$", egui.Key.Num4),
+        ("(", egui.Key.Num9),
+        (")", egui.Key.Num0),
+        ("*", egui.Key.Num8),
+        ("%", egui.Key.Num5),
+        ("+", egui.Key.Plus),
     )
 
-    # Talon's egui input accessors return a PyValueContext, which must be
-    # accessed with async with inside the asynchronous render callback.
     async with ui.input_mut() as input_state:
-        # Temporarily record incoming egui events so we can compare physical
-        # Alt+number input with the equivalent Talon-generated keystroke.
-        events = input_state.events()
-        if events:
-            _log(
-                "keyboard-diagnostic",
-                focused=input_state.focused,
-                modifiers=repr(input_state.modifiers),
-                keys_down=[repr(key) for key in input_state.keys_down()],
-                events=[
-                    {
-                        "kind": event.kind(),
-                        "key": repr(event.key()),
-                        "physical_key": repr(event.physical_key()),
-                        "pressed": event.pressed(),
-                        "repeat": event.repeat(),
-                        "modifiers": (
-                            {
-                                "alt": event.modifiers().alt,
-                                "formatted": egui.Context().format_modifiers(event.modifiers()),
-                            }
-                            if event.modifiers() is not None
-                            else None
-                        ),
-                    }
-                    for event in events
-                ],
-            )
-
-        if not input_state.focused or not input_state.modifiers.matches_logically(egui.Modifiers.ALT):
-            if _copy_shortcut_held_key is not None and not input_state.key_down(_copy_shortcut_held_key):
+        if (
+            not input_state.focused
+            or not input_state.modifiers.matches_logically(egui.Modifiers.SHIFT)
+        ):
+            if (
+                _copy_shortcut_held_key is not None
+                and not input_state.key_down(_copy_shortcut_held_key)
+            ):
                 _copy_shortcut_held_key = None
             return None
 
-        # consume_key includes key-repeat events. Ignore repeats until the
-        # user releases the previously handled number key.
+        # Ignore key-repeat events until the previous shortcut key is released.
         if _copy_shortcut_held_key is not None:
             if input_state.key_down(_copy_shortcut_held_key):
                 return None
             _copy_shortcut_held_key = None
 
-        for index, key in enumerate(keys[:min(len(_items), MAX_COPY_BUTTONS)]):
-            if input_state.consume_key(egui.Modifiers.ALT, key):
+        for index, (symbol, key) in enumerate(shortcuts[:min(len(_items), MAX_COPY_BUTTONS)]):
+            if input_state.consume_key(egui.Modifiers.SHIFT, key):
                 _copy_shortcut_held_key = key
                 return index
 
     return None
-
 
 async def _render(ui):
     global _level, _focus_search
@@ -422,9 +395,9 @@ async def _render(ui):
                         # the spoken command order. Keep the columns aligned
                         # when a row is outside the first ten copy buttons.
                         if index < MAX_COPY_BUTTONS:
-                            copy_key = "0" if index == 9 else str(index + 1)
+                            copy_symbols = ("!", "£", "$", "(", ")", "*", "%", "+")\n                            copy_key = copy_symbols[index]
                             if scroll_ui.add(
-                                egui.Button(egui.RichText(f"Copy (Alt+{copy_key})").color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(45, 95, 135)).min_size(egui.vec2(132, 46))
+                                egui.Button(egui.RichText(f"Copy ({copy_key})").color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(45, 95, 135)).min_size(egui.vec2(132, 46))
                             ).clicked():
                                 _schedule_copy_snippet(_language, _category, value)
                         else:
@@ -461,7 +434,7 @@ async def _render(ui):
             ui.add_space(16)
             ui.label(
                 f"Copy buttons are shown beside the first {MAX_COPY_BUTTONS} items. "
-                "Use Alt+1 to Alt+9, then Alt+0 for the tenth item."
+                "Use the symbol shown on each Copy button as its shortcut."
             )
 
     ui.add_space(8)
@@ -486,7 +459,7 @@ async def _render(ui):
     ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
-        ui.label("Copy: click a Copy button or use its Alt+number shortcut (Alt+0 is the tenth).")
+        ui.label("Copy: click a Copy button or press its displayed symbol shortcut.")
     ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
