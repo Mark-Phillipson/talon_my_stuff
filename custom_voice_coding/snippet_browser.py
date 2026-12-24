@@ -277,7 +277,24 @@ async def _copy_shortcut_index(ui):
                 focused=input_state.focused,
                 modifiers=repr(input_state.modifiers),
                 keys_down=[repr(key) for key in input_state.keys_down()],
-                events=[repr(event) for event in events],
+                events=[
+                    {
+                        "kind": event.kind(),
+                        "key": repr(event.key()),
+                        "physical_key": repr(event.physical_key()),
+                        "pressed": event.pressed(),
+                        "repeat": event.repeat(),
+                        "modifiers": (
+                            {
+                                "alt": event.modifiers().alt,
+                                "formatted": egui.Context().format_modifiers(event.modifiers()),
+                            }
+                            if event.modifiers() is not None
+                            else None
+                        ),
+                    }
+                    for event in events
+                ],
             )
 
         if not input_state.focused or not input_state.modifiers.matches_logically(egui.Modifiers.ALT):
