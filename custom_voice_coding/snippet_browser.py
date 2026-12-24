@@ -268,6 +268,18 @@ async def _copy_shortcut_index(ui):
     # Talon's egui input accessors return a PyValueContext, which must be
     # accessed with async with inside the asynchronous render callback.
     async with ui.input_mut() as input_state:
+        # Temporarily record incoming egui events so we can compare physical
+        # Alt+number input with the equivalent Talon-generated keystroke.
+        events = input_state.events()
+        if events:
+            _log(
+                "keyboard-diagnostic",
+                focused=input_state.focused,
+                modifiers=repr(input_state.modifiers),
+                keys_down=[repr(key) for key in input_state.keys_down()],
+                events=[repr(event) for event in events],
+            )
+
         if not input_state.focused or not input_state.modifiers.matches_logically(egui.Modifiers.ALT):
             if _copy_shortcut_held_key is not None and not input_state.key_down(_copy_shortcut_held_key):
                 _copy_shortcut_held_key = None
