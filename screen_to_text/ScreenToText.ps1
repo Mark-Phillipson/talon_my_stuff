@@ -26,6 +26,7 @@ $tempImage = Join-Path $env:TEMP ("screen-to-text-{0}.png" -f [guid]::NewGuid())
 
 try {
     Add-Type -AssemblyName System.Drawing
+    Add-Type -AssemblyName System.Windows.Forms
     Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
@@ -49,6 +50,19 @@ public static class WindowCaptureNative
 
     [DllImport("user32.dll")]
     public static extern bool IsIconic(IntPtr hWnd);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FLASHWINFO
+    {
+        public uint cbSize;
+        public IntPtr hwnd;
+        public uint dwFlags;
+        public uint uCount;
+        public uint dwTimeout;
+    }
+
+    [DllImport("user32.dll")]
+    public static extern bool FlashWindowEx(ref FLASHWINFO info);
 
     [DllImport("dwmapi.dll")]
     public static extern int DwmGetWindowAttribute(
@@ -135,6 +149,17 @@ public static class WindowCaptureNative
     }
 
     [System.Windows.Forms.Clipboard]::SetText($recognisedText)
+
+    # Briefly flash the window caption and its taskbar button as confirmation.
+    # FLASHW_ALL (0x3), twice; FLASHW_TIMERNOFG (0xC) avoids changing focus.
+    $flashInfo = New-Object WindowCaptureNative+FLASHWINFO
+    $flashInfo.cbSize = [uint32][Runtime.InteropServices.Marshal]::SizeOf([type][WindowCaptureNative+FLASHWINFO])
+    $flashInfo.hwnd = $handle
+    $flashInfo.dwFlags = 0x0F
+    $flashInfo.uCount = 2
+    $flashInfo.dwTimeout = 0
+    [void][WindowCaptureNative]::FlashWindowEx([ref]$flashInfo)
+
     Write-Log "Copied $($recognisedText.Length) characters from window handle $WindowHandle."
 }
 catch {
