@@ -268,7 +268,7 @@ async def _copy_shortcut_index(ui):
     # Talon's egui input accessors return a PyValueContext, which must be
     # accessed with async with inside the asynchronous render callback.
     async with ui.input_mut() as input_state:
-        if not input_state.focused or not input_state.modifiers.matches_exact(egui.Modifiers.ALT):
+        if not input_state.focused or not input_state.modifiers.matches_logically(egui.Modifiers.ALT):
             if _copy_shortcut_held_key is not None and not input_state.key_down(_copy_shortcut_held_key):
                 _copy_shortcut_held_key = None
             return None
