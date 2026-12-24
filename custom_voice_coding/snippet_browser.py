@@ -21,11 +21,12 @@ mod.list("snippet_browser_item", desc="The currently displayed snippet browser e
 ctx = Context()
 
 MAX_COMMANDS = 25
-MAX_COPY_BUTTONS = 10
+MAX_COPY_BUTTONS = 8
 _command_results_truncated = False
 _matching_item_count = 0
 _search_text = egui.Mutable("")
 _focus_search = False
+_copy_shortcut_held_key = None
 _all_items = []
 
 _window = None
@@ -245,8 +246,57 @@ def _schedule_copy_snippet(language, category, value):
     cron.after("100ms", lambda: _copy_snippet(language, category, value))
 
 
+async def _copy_shortcut_index(ui):
+    """Return the visible Copy-button index pressed with its symbol shortcut."""
+    global _copy_shortcut_held_key
+    if _level != "commands" or not _items:
+        return None
+
+    # UK keyboard layout: these symbols are produced with Shift plus the
+    # corresponding number key. Plus is the shifted equals key.
+    shortcuts = (
+        ("!", egui.Key.Num1),
+        ("£", egui.Key.Num3),
+        ("$", egui.Key.Num4),
+        ("(", egui.Key.Num9),
+        (")", egui.Key.Num0),
+        ("*", egui.Key.Num8),
+        ("%", egui.Key.Num5),
+        ("+", egui.Key.Plus),
+    )
+
+    async with ui.input_mut() as input_state:
+        if (
+            not input_state.focused
+            or not input_state.modifiers.matches_logically(egui.Modifiers.SHIFT)
+        ):
+            if (
+                _copy_shortcut_held_key is not None
+                and not input_state.key_down(_copy_shortcut_held_key)
+            ):
+                _copy_shortcut_held_key = None
+            return None
+
+        # Ignore key-repeat events until the previous shortcut key is released.
+        if _copy_shortcut_held_key is not None:
+            if input_state.key_down(_copy_shortcut_held_key):
+                return None
+            _copy_shortcut_held_key = None
+
+        for index, (symbol, key) in enumerate(shortcuts[:min(len(_items), MAX_COPY_BUTTONS)]):
+            if input_state.consume_key(egui.Modifiers.SHIFT, key):
+                _copy_shortcut_held_key = key
+                return index
+
+    return None
+
 async def _render(ui):
     global _level, _focus_search
+
+    copy_shortcut_index = await _copy_shortcut_index(ui)
+    if copy_shortcut_index is not None:
+        _, value = _items[copy_shortcut_index]
+        _schedule_copy_snippet(_language, _category, value)
 
     # Add a little breathing room above the coloured breadcrumb label.
     ui.add_space(3)
@@ -345,12 +395,23 @@ async def _render(ui):
                         # the spoken command order. Keep the columns aligned
                         # when a row is outside the first ten copy buttons.
                         if index < MAX_COPY_BUTTONS:
+                            copy_symbols = ("!", "£", "$", "(", ")", "*", "%", "+")
+                            copy_key = copy_symbols[index]
                             if scroll_ui.add(
-                                egui.Button(egui.RichText("Copy").color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(45, 95, 135)).min_size(egui.vec2(100, 46))
+                                egui.Button(egui.RichText("Copy").color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(45, 95, 135)).min_size(egui.vec2(82, 46))
                             ).clicked():
                                 _schedule_copy_snippet(_language, _category, value)
+                            async with egui.Frame.none().fill(
+                                egui.Color32.from_rgb(55, 58, 64)
+                            ).inner_margin(6).show() as shortcut_frame:
+                                shortcut_frame.label(
+                                    egui.RichText(copy_key)
+                                    .color(egui.Color32.white())
+                                    .size(19)
+                                    .strong()
+                                )
                         else:
-                            scroll_ui.add_space(108)
+                            scroll_ui.add_space(140)
                         if scroll_ui.add(
                             egui.Button(egui.RichText(label).color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(40, 110, 75)).min_size(egui.vec2(280, 46))
                         ).clicked():
@@ -383,7 +444,7 @@ async def _render(ui):
             ui.add_space(16)
             ui.label(
                 f"Copy buttons are shown beside the first {MAX_COPY_BUTTONS} items. "
-                "For other items, say 'copy snippet' followed by the name."
+                "Use the symbol shown on each Copy button as its shortcut."
             )
 
     ui.add_space(8)
@@ -408,7 +469,7 @@ async def _render(ui):
     ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
-        ui.label("Copy: click Copy beside an item, or say 'copy snippet' followed by its name.")
+        ui.label("Copy: click a Copy button or press its displayed symbol shortcut.")
     ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
