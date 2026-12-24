@@ -245,8 +245,45 @@ def _schedule_copy_snippet(language, category, value):
     cron.after("100ms", lambda: _copy_snippet(language, category, value))
 
 
+def _copy_shortcut_index(ui):
+    """Return the visible Copy-button index pressed with Alt+number, if any."""
+    if _level != "commands" or not _items:
+        return None
+
+    # Do not steal keystrokes while the filter is accepting text, or when
+    # this egui window is not the focused input target.
+    if ui.ctx.egui_wants_keyboard_input():
+        return None
+
+    input_state = ui.input_mut()
+    if not input_state.focused or not input_state.modifiers.matches_exact(egui.Modifiers.ALT):
+        return None
+
+    keys = (
+        egui.Key.Num1,
+        egui.Key.Num2,
+        egui.Key.Num3,
+        egui.Key.Num4,
+        egui.Key.Num5,
+        egui.Key.Num6,
+        egui.Key.Num7,
+        egui.Key.Num8,
+        egui.Key.Num9,
+        egui.Key.Num0,
+    )
+    for index, key in enumerate(keys[:min(len(_items), MAX_COPY_BUTTONS)]):
+        if input_state.consume_key(egui.Modifiers.ALT, key):
+            return index
+    return None
+
+
 async def _render(ui):
     global _level, _focus_search
+
+    copy_shortcut_index = _copy_shortcut_index(ui)
+    if copy_shortcut_index is not None:
+        _, value = _items[copy_shortcut_index]
+        _schedule_copy_snippet(_language, _category, value)
 
     # Add a little breathing room above the coloured breadcrumb label.
     ui.add_space(3)
@@ -345,12 +382,13 @@ async def _render(ui):
                         # the spoken command order. Keep the columns aligned
                         # when a row is outside the first ten copy buttons.
                         if index < MAX_COPY_BUTTONS:
+                            copy_key = "0" if index == 9 else str(index + 1)
                             if scroll_ui.add(
-                                egui.Button(egui.RichText("Copy").color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(45, 95, 135)).min_size(egui.vec2(100, 46))
+                                egui.Button(egui.RichText(f"Copy (Alt+{copy_key})").color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(45, 95, 135)).min_size(egui.vec2(132, 46))
                             ).clicked():
                                 _schedule_copy_snippet(_language, _category, value)
                         else:
-                            scroll_ui.add_space(108)
+                            scroll_ui.add_space(140)
                         if scroll_ui.add(
                             egui.Button(egui.RichText(label).color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(40, 110, 75)).min_size(egui.vec2(280, 46))
                         ).clicked():
@@ -383,7 +421,7 @@ async def _render(ui):
             ui.add_space(16)
             ui.label(
                 f"Copy buttons are shown beside the first {MAX_COPY_BUTTONS} items. "
-                "For other items, say 'copy snippet' followed by the name."
+                "Use Alt+1 to Alt+9, then Alt+0 for the tenth item."
             )
 
     ui.add_space(8)
@@ -408,7 +446,7 @@ async def _render(ui):
     ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
-        ui.label("Copy: click Copy beside an item, or say 'copy snippet' followed by its name.")
+        ui.label("Copy: click a Copy button or use its Alt+number shortcut (Alt+0 is the tenth).")
     ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
