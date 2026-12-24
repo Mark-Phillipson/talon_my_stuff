@@ -1,4 +1,4 @@
-from talon import Module, settings
+    from talon import Module, settings
 
 mod = Module()
 

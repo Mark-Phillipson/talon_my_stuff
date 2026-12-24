@@ -3,13 +3,19 @@
 ^switch windows$:
     key(super-alt-space)
     sleep(0.05)
+    key(backspace:10)
+    sleep(0.05)
     key(<)
 ^window walker$:
     key(super-alt-space)
     sleep(0.05)
+    key(backspace:10)
+    sleep(0.05)
     key(<)
-^window walker [<user.text>]$:
+^window walker <user.text>$:
     key(super-alt-space)
+    sleep(0.05)
+    key(backspace:10)
     sleep(0.05)
     key(<)
     sleep(0.05)
@@ -26,6 +32,8 @@
     insert(text)
 ^clipboard history$:
     key(super-alt-space)
+    sleep(0.05)
+    key(backspace:10)
     sleep(0.05)
     insert("clipboard history")
     sleep(0.05)
