@@ -246,7 +246,7 @@ def _schedule_copy_snippet(language, category, value):
     cron.after("100ms", lambda: _copy_snippet(language, category, value))
 
 
-def _copy_shortcut_index(ui):
+async def _copy_shortcut_index(ui):
     """Return the visible Copy-button index pressed with Alt+number, if any."""
     global _copy_shortcut_held_key
     if _level != "commands" or not _items:
@@ -265,9 +265,9 @@ def _copy_shortcut_index(ui):
         egui.Key.Num0,
     )
 
-    # Talon's egui input accessors return a PyValueContext. Use it as a
-    # context manager to obtain the underlying InputState for this frame.
-    with ui.input_mut() as input_state:
+    # Talon's egui input accessors return a PyValueContext, which must be
+    # accessed with async with inside the asynchronous render callback.
+    async with ui.input_mut() as input_state:
         if not input_state.focused or not input_state.modifiers.matches_exact(egui.Modifiers.ALT):
             if _copy_shortcut_held_key is not None and not input_state.key_down(_copy_shortcut_held_key):
                 _copy_shortcut_held_key = None
@@ -291,7 +291,7 @@ def _copy_shortcut_index(ui):
 async def _render(ui):
     global _level, _focus_search
 
-    copy_shortcut_index = _copy_shortcut_index(ui)
+    copy_shortcut_index = await _copy_shortcut_index(ui)
     if copy_shortcut_index is not None:
         _, value = _items[copy_shortcut_index]
         _schedule_copy_snippet(_language, _category, value)
