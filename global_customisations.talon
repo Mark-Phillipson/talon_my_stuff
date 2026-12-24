@@ -330,8 +330,10 @@ launch music app:
     insert("Spotify")
     sleep(900ms)
     key(enter)
-grab region clip:
+grab region text:
     key(super-shift-t)
+grab screen text:
+    key(super-shift-s)
 church: mouse_click(0)
 open sound settings:
     user.open_windows_11_sound_settings()
@@ -367,3 +369,10 @@ colon:
     key(shift-ctrl-left)
 press control w:
     key(ctrl-w)
+
+grab screen text:
+    key(super-r)
+    sleep(300ms)
+    insert("pwsh -NoProfile -ExecutionPolicy Bypass -Command \"& (Join-Path $env:APPDATA 'Talon\\user\\ScreenToText.ps1')\"")
+    sleep(300ms)
+    key(enter)
