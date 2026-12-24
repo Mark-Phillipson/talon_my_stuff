@@ -174,16 +174,20 @@ def _commands(language, category):
         """,
         (language, category, snippets.CATEGORY_TYPE),
     )
-    _command_results_truncated = False
     results = [(row[0], row[0]) for row in rows if row[0]]
+    total_count = len(results)
+    _command_results_truncated = total_count > MAX_COMMANDS
+    visible_results = results[:MAX_COMMANDS]
     _log(
         "commands-query-complete",
         language=language,
         category=category,
-        result_count=len(results),
+        result_count=total_count,
+        displayed_count=len(visible_results),
+        truncated=_command_results_truncated,
         database_path=str(snippets.DATABASE_PATH),
     )
-    return results
+    return visible_results
 
 
 def _show_languages():
