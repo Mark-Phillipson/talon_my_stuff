@@ -23,6 +23,7 @@ ctx = Context()
 MAX_COMMANDS = 25
 MAX_COPY_BUTTONS = 10
 _command_results_truncated = False
+_matching_item_count = 0
 _search_text = egui.Mutable("")
 _focus_search = False
 _all_items = []
@@ -101,12 +102,15 @@ def _set_items(items, reset_search=True):
 
 
 def _apply_item_filter():
-    global _items
+    global _items, _command_results_truncated, _matching_item_count
     query = _search_text.get().strip().casefold()
-    _items = [
+    matching_items = [
         item for item in _all_items
         if not query or query in str(item[0]).casefold()
     ]
+    _matching_item_count = len(matching_items)
+    _command_results_truncated = _level == "commands" and _matching_item_count > MAX_COMMANDS
+    _items = matching_items[:MAX_COMMANDS] if _level == "commands" else matching_items
     mapping = {}
     for label, value in _items:
         alias = snippets._spoken_form(label)
@@ -175,19 +179,14 @@ def _commands(language, category):
         (language, category, snippets.CATEGORY_TYPE),
     )
     results = [(row[0], row[0]) for row in rows if row[0]]
-    total_count = len(results)
-    _command_results_truncated = total_count > MAX_COMMANDS
-    visible_results = results[:MAX_COMMANDS]
     _log(
         "commands-query-complete",
         language=language,
         category=category,
-        result_count=total_count,
-        displayed_count=len(visible_results),
-        truncated=_command_results_truncated,
+        result_count=len(results),
         database_path=str(snippets.DATABASE_PATH),
     )
-    return visible_results
+    return results
 
 
 def _show_languages():
@@ -375,11 +374,11 @@ async def _render(ui):
             ui.add_space(16)
             if _command_results_truncated:
                 ui.label(
-                    f"Showing the first {MAX_COMMANDS} snippets. "
-                    "Use Voice Admin to search or filter the full list."
+                    f"Showing the first {MAX_COMMANDS} of {_matching_item_count} matching snippets. "
+                    "The filter searches the full category."
                 )
             else:
-                ui.label(f"Showing {len(_items)} snippets.")
+                ui.label(f"Showing {_matching_item_count} matching snippets.")
         async with ui.horizontal():
             ui.add_space(16)
             ui.label(
@@ -397,9 +396,11 @@ async def _render(ui):
         elif _level == "categories":
             ui.label(f"{len(_items)} categories found for {_language}.")
         elif _command_results_truncated:
-            ui.label(f"Showing {len(_items)} of more than {MAX_COMMANDS} snippets in {_category}.")
+            ui.label(
+                f"Showing {len(_items)} of {_matching_item_count} matching snippets in {_category}."
+            )
         else:
-            ui.label(f"{len(_items)} snippets found in {_category}.")
+            ui.label(f"{_matching_item_count} matching snippets found in {_category}.")
     ui.add_space(4)
     async with ui.horizontal():
         ui.add_space(16)
