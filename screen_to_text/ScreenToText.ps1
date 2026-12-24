@@ -151,12 +151,13 @@ public static class WindowCaptureNative
     [System.Windows.Forms.Clipboard]::SetText($recognisedText)
 
     # Briefly flash the window caption and its taskbar button as confirmation.
-    # FLASHW_ALL (0x3), twice; FLASHW_TIMERNOFG (0xC) avoids changing focus.
+    # FLASHW_ALL (0x3), three flashes. Do not use TIMERNOFG here: the captured
+    # window is normally foreground, so that flag suppresses the very feedback we want.
     $flashInfo = New-Object WindowCaptureNative+FLASHWINFO
     $flashInfo.cbSize = [uint32][Runtime.InteropServices.Marshal]::SizeOf([type][WindowCaptureNative+FLASHWINFO])
     $flashInfo.hwnd = $handle
-    $flashInfo.dwFlags = 0x0F
-    $flashInfo.uCount = 2
+    $flashInfo.dwFlags = 0x03
+    $flashInfo.uCount = 3
     $flashInfo.dwTimeout = 0
     [void][WindowCaptureNative]::FlashWindowEx([ref]$flashInfo)
 
