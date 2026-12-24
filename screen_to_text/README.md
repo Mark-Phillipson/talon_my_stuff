@@ -1,7 +1,8 @@
 # Screen to text
 
-The global Talon command **"screen to text"** captures the primary monitor, runs
-Tesseract OCR, and copies the recognised text to the Windows clipboard.
+The global Talon command **"screen to text"** captures the window that was active
+when the command was invoked, runs Tesseract OCR, and copies the recognised
+text to the Windows clipboard.
 
 ## Requirements
 
@@ -21,12 +22,14 @@ SCREEN_TO_TEXT_TESSERACT environment variable to its full executable path.
 
 ## Behaviour
 
-- Captures only the primary monitor.
-- Runs PowerShell with -STA so the Windows clipboard API is available.
-- Talon starts the script with Windows' CREATE_NO_WINDOW flag. No terminal
-  window is shown and foreground focus is not changed.
-- If OCR fails or recognises no text, the existing clipboard contents are
-  preserved.
+- Captures only the foreground application's window, not the whole monitor.
+- Talon records the foreground window handle before launching the hidden OCR
+  process, so the helper does not accidentally capture itself.
+- Runs PowerShell with -STA for Windows clipboard compatibility.
+- Uses Windows' CREATE_NO_WINDOW flag. No terminal window is shown and
+  foreground focus is not changed.
+- If the target window is closed or minimised, or OCR fails or finds no text,
+  the existing clipboard contents are preserved.
 - Writes diagnostic information to
   %LOCALAPPDATA%\ScreenToText\screen-to-text.log.
 
