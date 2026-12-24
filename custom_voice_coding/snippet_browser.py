@@ -21,7 +21,7 @@ mod.list("snippet_browser_item", desc="The currently displayed snippet browser e
 ctx = Context()
 
 MAX_COMMANDS = 25
-MAX_COPY_BUTTONS = 10
+MAX_COPY_BUTTONS = 8
 _command_results_truncated = False
 _matching_item_count = 0
 _search_text = egui.Mutable("")
