@@ -250,11 +250,8 @@ def _copy_shortcut_index(ui):
     if _level != "commands" or not _items:
         return None
 
-    # Do not steal keystrokes while the filter is accepting text, or when
-    # this egui window is not the focused input target.
-    if ui.ctx.egui_wants_keyboard_input():
-        return None
-
+    # Only the explicit Alt+number combinations are handled, so ordinary
+    # typing in the filter remains unaffected.
     input_state = ui.input_mut()
     if not input_state.focused or not input_state.modifiers.matches_exact(egui.Modifiers.ALT):
         return None
