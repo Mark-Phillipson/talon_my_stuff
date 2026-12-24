@@ -21,8 +21,6 @@ refresh snippet lists: user.refresh_snippet_lists()
     user.load_snippet_categories(snippet_language)
 {user.snippet_language} {user.snippet_language_category}:
     user.load_snippet_values(snippet_language, snippet_language_category)
-{user.snippet_display_value}:
-    user.insert_sharpsnippet_value(snippet_display_value)
 
 # "snip" is already an alias in snippet_language for Not Applicable,
 # so the generic three-part rule handles both direct command forms.
