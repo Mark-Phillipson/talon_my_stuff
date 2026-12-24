@@ -1,5 +1,10 @@
-# Capture the primary monitor, OCR it with Tesseract, and copy the result
-# to the Windows clipboard. This script is launched hidden by screen_to_text.py.
+param(
+    [Parameter(Mandatory = $true)]
+    [long]$WindowHandle
+)
+
+# Capture the window that was foreground when Talon invoked the command,
+# OCR it with Tesseract, and copy the result to the Windows clipboard.
 #
 # Dependency:
 #   winget install UB-Mannheim.TesseractOCR
@@ -21,7 +26,63 @@ $tempImage = Join-Path $env:TEMP ("screen-to-text-{0}.png" -f [guid]::NewGuid())
 
 try {
     Add-Type -AssemblyName System.Drawing
-    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class WindowCaptureNative
+{
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+
+    [DllImport("user32.dll")]
+    public static extern bool IsWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("dwmapi.dll")]
+    public static extern int DwmGetWindowAttribute(
+        IntPtr hwnd, int dwAttribute, out RECT pvAttribute, int cbAttribute);
+}
+'@
+
+    $handle = [IntPtr]::new($WindowHandle)
+    if (-not [WindowCaptureNative]::IsWindow($handle)) {
+        throw "The window that was active when the command ran no longer exists."
+    }
+    if ([WindowCaptureNative]::IsIconic($handle)) {
+        throw "The active window is minimised and cannot be captured."
+    }
+
+    $rect = New-Object WindowCaptureNative+RECT
+    if (-not [WindowCaptureNative]::GetWindowRect($handle, [ref]$rect)) {
+        throw "Windows could not determine the active window bounds."
+    }
+
+    # Prefer DWM's visible frame bounds so the capture excludes invisible resize borders.
+    $visibleRect = New-Object WindowCaptureNative+RECT
+    $dwmResult = [WindowCaptureNative]::DwmGetWindowAttribute(
+        $handle, 9, [ref]$visibleRect, [Runtime.InteropServices.Marshal]::SizeOf([type][WindowCaptureNative+RECT])
+    )
+    if ($dwmResult -eq 0) {
+        $rect = $visibleRect
+    }
+
+    $width = $rect.Right - $rect.Left
+    $height = $rect.Bottom - $rect.Top
+    if ($width -le 0 -or $height -le 0) {
+        throw "The active window has invalid capture dimensions."
+    }
 
     $tesseract = $env:SCREEN_TO_TEXT_TESSERACT
     if (-not $tesseract -or -not (Test-Path -LiteralPath $tesseract)) {
@@ -44,19 +105,13 @@ try {
         throw "Tesseract was not found. Install it with: winget install UB-Mannheim.TesseractOCR"
     }
 
-    $screen = [System.Windows.Forms.Screen]::PrimaryScreen
-    if ($null -eq $screen) {
-        throw "Windows did not report a primary screen."
-    }
-
-    $bounds = $screen.Bounds
-    $bitmap = [System.Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
+    $bitmap = [System.Drawing.Bitmap]::new($width, $height)
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
 
     try {
         $graphics.CopyFromScreen(
-            $bounds.Left,
-            $bounds.Top,
+            $rect.Left,
+            $rect.Top,
             0,
             0,
             $bitmap.Size,
@@ -80,7 +135,7 @@ try {
     }
 
     [System.Windows.Forms.Clipboard]::SetText($recognisedText)
-    Write-Log "Copied $($recognisedText.Length) characters from the primary monitor."
+    Write-Log "Copied $($recognisedText.Length) characters from window handle $WindowHandle."
 }
 catch {
     Write-Log "ERROR: $($_.Exception.Message)"
