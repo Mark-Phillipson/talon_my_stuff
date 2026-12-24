@@ -395,7 +395,8 @@ async def _render(ui):
                         # the spoken command order. Keep the columns aligned
                         # when a row is outside the first ten copy buttons.
                         if index < MAX_COPY_BUTTONS:
-                            copy_symbols = ("!", "£", "$", "(", ")", "*", "%", "+")\n                            copy_key = copy_symbols[index]
+                            copy_symbols = ("!", "£", "$", "(", ")", "*", "%", "+")
+                            copy_key = copy_symbols[index]
                             if scroll_ui.add(
                                 egui.Button(egui.RichText(f"Copy ({copy_key})").color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(45, 95, 135)).min_size(egui.vec2(132, 46))
                             ).clicked():
