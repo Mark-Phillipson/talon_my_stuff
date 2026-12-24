@@ -330,8 +330,6 @@ launch music app:
     insert("Spotify")
     sleep(900ms)
     key(enter)
-grab region clip:
-    key(super-shift-t)
 church: mouse_click(0)
 open sound settings:
     user.open_windows_11_sound_settings()
