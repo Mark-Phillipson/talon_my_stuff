@@ -398,9 +398,18 @@ async def _render(ui):
                             copy_symbols = ("!", "£", "$", "(", ")", "*", "%", "+")
                             copy_key = copy_symbols[index]
                             if scroll_ui.add(
-                                egui.Button(egui.RichText(f"Copy ({copy_key})").color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(45, 95, 135)).min_size(egui.vec2(132, 46))
+                                egui.Button(egui.RichText("Copy").color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(45, 95, 135)).min_size(egui.vec2(82, 46))
                             ).clicked():
                                 _schedule_copy_snippet(_language, _category, value)
+                            async with egui.Frame.none().fill(
+                                egui.Color32.from_rgb(55, 58, 64)
+                            ).inner_margin(6).show() as shortcut_frame:
+                                shortcut_frame.label(
+                                    egui.RichText(copy_key)
+                                    .color(egui.Color32.white())
+                                    .size(19)
+                                    .strong()
+                                )
                         else:
                             scroll_ui.add_space(140)
                         if scroll_ui.add(
