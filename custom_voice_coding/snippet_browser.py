@@ -252,21 +252,6 @@ def _copy_shortcut_index(ui):
     if _level != "commands" or not _items:
         return None
 
-    # Only the explicit Alt+number combinations are handled, so ordinary
-    # typing in the filter remains unaffected.
-    input_state = ui.input_mut()
-    if not input_state.focused or not input_state.modifiers.matches_exact(egui.Modifiers.ALT):
-        if _copy_shortcut_held_key is not None and not input_state.key_down(_copy_shortcut_held_key):
-            _copy_shortcut_held_key = None
-        return None
-
-    # consume_key also reports key-repeat events. Ignore repeats until the
-    # user releases the previously handled number key.
-    if _copy_shortcut_held_key is not None:
-        if input_state.key_down(_copy_shortcut_held_key):
-            return None
-        _copy_shortcut_held_key = None
-
     keys = (
         egui.Key.Num1,
         egui.Key.Num2,
@@ -279,10 +264,27 @@ def _copy_shortcut_index(ui):
         egui.Key.Num9,
         egui.Key.Num0,
     )
-    for index, key in enumerate(keys[:min(len(_items), MAX_COPY_BUTTONS)]):
-        if input_state.consume_key(egui.Modifiers.ALT, key):
-            _copy_shortcut_held_key = key
-            return index
+
+    # Talon's egui input accessors return a PyValueContext. Use it as a
+    # context manager to obtain the underlying InputState for this frame.
+    with ui.input_mut() as input_state:
+        if not input_state.focused or not input_state.modifiers.matches_exact(egui.Modifiers.ALT):
+            if _copy_shortcut_held_key is not None and not input_state.key_down(_copy_shortcut_held_key):
+                _copy_shortcut_held_key = None
+            return None
+
+        # consume_key includes key-repeat events. Ignore repeats until the
+        # user releases the previously handled number key.
+        if _copy_shortcut_held_key is not None:
+            if input_state.key_down(_copy_shortcut_held_key):
+                return None
+            _copy_shortcut_held_key = None
+
+        for index, key in enumerate(keys[:min(len(_items), MAX_COPY_BUTTONS)]):
+            if input_state.consume_key(egui.Modifiers.ALT, key):
+                _copy_shortcut_held_key = key
+                return index
+
     return None
 
 
