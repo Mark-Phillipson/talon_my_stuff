@@ -26,6 +26,7 @@ _command_results_truncated = False
 _matching_item_count = 0
 _search_text = egui.Mutable("")
 _focus_search = False
+_copy_shortcut_held_key = None
 _all_items = []
 
 _window = None
@@ -247,6 +248,7 @@ def _schedule_copy_snippet(language, category, value):
 
 def _copy_shortcut_index(ui):
     """Return the visible Copy-button index pressed with Alt+number, if any."""
+    global _copy_shortcut_held_key
     if _level != "commands" or not _items:
         return None
 
@@ -254,7 +256,16 @@ def _copy_shortcut_index(ui):
     # typing in the filter remains unaffected.
     input_state = ui.input_mut()
     if not input_state.focused or not input_state.modifiers.matches_exact(egui.Modifiers.ALT):
+        if _copy_shortcut_held_key is not None and not input_state.key_down(_copy_shortcut_held_key):
+            _copy_shortcut_held_key = None
         return None
+
+    # consume_key also reports key-repeat events. Ignore repeats until the
+    # user releases the previously handled number key.
+    if _copy_shortcut_held_key is not None:
+        if input_state.key_down(_copy_shortcut_held_key):
+            return None
+        _copy_shortcut_held_key = None
 
     keys = (
         egui.Key.Num1,
@@ -270,6 +281,7 @@ def _copy_shortcut_index(ui):
     )
     for index, key in enumerate(keys[:min(len(_items), MAX_COPY_BUTTONS)]):
         if input_state.consume_key(egui.Modifiers.ALT, key):
+            _copy_shortcut_held_key = key
             return index
     return None
 
