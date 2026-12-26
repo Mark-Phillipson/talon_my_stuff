@@ -6,6 +6,7 @@ system tray labels:
     sleep(150ms)
     user.system_tray_navigator_show()
 show tray labels: user.system_tray_navigator_show()
+refresh tray labels: user.system_tray_navigator_refresh()
 hide tray labels: user.system_tray_navigator_hide()
 close tray labels: user.system_tray_navigator_hide()
 tray <number>:
