@@ -8,9 +8,10 @@ import json
 import os
 import shutil
 import subprocess
+import threading
 from ctypes import wintypes
 
-from talon import Module, ui
+from talon import Module, cron, ui
 from talon.canvas import Canvas
 from talon.types import Rect
 
@@ -35,6 +36,7 @@ SMTO_ABORTIFHUNG = 0x0002
 
 _canvases = []
 _current_items = []
+_operation_lock = threading.Lock()
 _MAX_BUTTONS_PER_TOOLBAR = 128
 _LABEL_WIDTH = 44
 _LABEL_HEIGHT = 32
@@ -393,15 +395,37 @@ def _draw_labels(items):
 
 
 def _show():
+    """Discover tray buttons off the speech thread, then draw on Talon's thread."""
     global _current_items
-    try:
-        _current_items = _discover_items()
-    except Exception as error:
-        print("System tray navigator: {}".format(error))
-        _current_items = []
-    _draw_labels(_current_items)
-    if not _current_items:
-        print("System tray navigator: no visible notification-area icons were found.")
+    if not _operation_lock.acquire(False):
+        print("System tray navigator: another UI Automation operation is still running.")
+        return
+
+    _hide_overlay()
+
+    def discover():
+        global _current_items
+        try:
+            items = _discover_items()
+            error = None
+        except Exception as exception:
+            items = []
+            error = exception
+        finally:
+            _operation_lock.release()
+
+        def finish():
+            global _current_items
+            if error:
+                print("System tray navigator: {}".format(error))
+            _current_items = items
+            _draw_labels(_current_items)
+            if not _current_items:
+                print("System tray navigator: no visible notification-area icons were found.")
+
+        cron.after("0s", finish)
+
+    threading.Thread(target=discover, name="SystemTrayDiscover", daemon=True).start()
 
 
 def _activate(number, right_click=False):
@@ -411,25 +435,40 @@ def _activate(number, right_click=False):
     if right_click:
         print("System tray navigator: right-click is not supported by the UI Automation provider.")
         return
+    if isinstance(number, bool):
+        print("System tray navigator: invalid tray icon number.")
+        return
     try:
-        items = _discover_items()
-    except Exception as error:
-        print("System tray navigator: {}".format(error))
+        number = int(number)
+    except (TypeError, ValueError):
+        print("System tray navigator: invalid tray icon number.")
         return
-    item = find_numbered_item(items, number)
-    if item is None:
-        print("System tray navigator: tray icon number is no longer available.")
-        _show()
+    if number < 1:
+        print("System tray navigator: invalid tray icon number.")
         return
-    result = _run_uia("Invoke", number)
-    if result is None:
+    if not _operation_lock.acquire(False):
+        print("System tray navigator: another UI Automation operation is still running.")
         return
-    if not result.get("Invoked"):
-        print("System tray navigator: could not activate tray item {}: {}".format(
-            number, result.get("InvokeError") or "unknown UI Automation error"
-        ))
-        return
-    _hide_overlay()
+
+    def invoke():
+        try:
+            result = _run_uia("Invoke", number)
+        finally:
+            _operation_lock.release()
+
+        def finish():
+            if result is None:
+                return
+            if not result.get("Invoked"):
+                print("System tray navigator: could not activate tray item {}: {}".format(
+                    number, result.get("InvokeError") or "unknown UI Automation error"
+                ))
+                return
+            _hide_overlay()
+
+        cron.after("0s", finish)
+
+    threading.Thread(target=invoke, name="SystemTrayInvoke", daemon=True).start()
 
 
 @mod.action_class
