@@ -32,7 +32,7 @@ switch [window]:
 window [monitor] switch:      key(super-shift-left)
 move [to] top:                key(ctrl-home)
 move [to] bottom:             key(ctrl-end)
-[focus] system tray:          key(super-b)
+^[focus] system tray$:          key(super-b)
 focus desktop:              key(super-d)
 focus taskbar:              key(super-t)
 desktop next:               key(ctrl-super-right)
