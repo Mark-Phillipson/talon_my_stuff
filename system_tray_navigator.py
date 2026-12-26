@@ -4,7 +4,10 @@ The native toolbar API is queried in Explorer's process. No mouse movement or
 keyboard focus changes are used to display the labels or activate an icon.
 """
 import ctypes
+import json
 import os
+import shutil
+import subprocess
 from ctypes import wintypes
 
 from talon import Module, ui
@@ -138,6 +141,78 @@ def _find_toolbars():
         toolbar_visibility
     ))
     return unique
+
+
+def _diagnose_uia():
+    """Run a read-only UI Automation probe and log the tray accessibility tree."""
+    script_path = os.path.join(os.path.dirname(__file__), "system_tray_uia_diagnostic.ps1")
+    powershell = shutil.which("powershell.exe")
+    if not powershell:
+        print("System tray navigator: Windows PowerShell (powershell.exe) was not found.")
+        return
+
+    try:
+        completed = subprocess.run(
+            [
+                powershell, "-NoProfile", "-NonInteractive",
+                "-ExecutionPolicy", "Bypass", "-File", script_path,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            check=False,
+        )
+    except Exception as error:
+        print("System tray navigator UIA diagnostic failed: {}".format(error))
+        return
+
+    if completed.returncode != 0:
+        print("System tray navigator UIA diagnostic exited with {}: {}".format(
+            completed.returncode, completed.stderr.strip()
+        ))
+        return
+
+    try:
+        result = json.loads(completed.stdout)
+    except (TypeError, ValueError) as error:
+        print("System tray navigator UIA diagnostic returned invalid JSON: {}".format(error))
+        if completed.stdout.strip():
+            print(completed.stdout.strip()[:4000])
+        if completed.stderr.strip():
+            print(completed.stderr.strip()[:2000])
+        return
+
+    print(
+        "System tray navigator UIA: windows={}, elements={}, truncated={}".format(
+            result.get("WindowsFound"),
+            result.get("ElementsVisited"),
+            result.get("Truncated"),
+        )
+    )
+    for element in result.get("Elements", []):
+        indent = "  " * int(element.get("Depth", 0))
+        if "Error" in element:
+            print("{}{} ERROR: {}".format(indent, element.get("Path"), element["Error"]))
+            continue
+        print(
+            "{}{} type={} class={!r} name={!r} id={!r} offscreen={} bounds={} patterns={}".format(
+                indent,
+                element.get("Path", ""),
+                element.get("ControlType", ""),
+                element.get("ClassName", ""),
+                element.get("Name", ""),
+                element.get("AutomationId", ""),
+                element.get("IsOffscreen"),
+                element.get("Bounds"),
+                element.get("Patterns"),
+            )
+        )
+    if completed.stderr.strip():
+        print("System tray navigator UIA diagnostic warnings: {}".format(
+            completed.stderr.strip()[:2000]
+        ))
+
 
 def _read_remote(process, address, size):
     _, kernel32 = _windows_api()
@@ -340,6 +415,10 @@ def _activate(number, right_click=False):
 
 @mod.action_class
 class Actions:
+    def system_tray_navigator_diagnose():
+        """Log the Windows UI Automation tree for the system tray."""
+        _diagnose_uia()
+
     def system_tray_navigator_show():
         """Show numbered labels over visible Windows notification-area icons."""
         _show()
