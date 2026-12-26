@@ -489,9 +489,8 @@ def _show():
 
 
 def _activate(number, right_click=False):
-    # InvokePattern performs the default action. For a context menu, use the
-    # native IUIAutomationElement3.ShowContextMenu method at the icon position.
-    # Neither operation moves the pointer or changes keyboard focus.
+    # Left-click uses UIA InvokePattern. Right-click sends a real Windows
+    # right-button click at the icon bounds, then restores the pointer position.
     if isinstance(number, bool):
         print("System tray navigator: invalid tray icon number.")
         return
@@ -510,26 +509,29 @@ def _activate(number, right_click=False):
     def completed(result, error):
         _operation_lock.release()
         if error:
-            print("System tray navigator UIA operation failed: {}".format(error))
+            print("System tray navigator {} failed for icon {}: {}".format(
+                "right-click" if right_click else "activation", number, error
+            ))
             return
         if right_click:
             if not result.get("ContextMenuShown"):
-                print("System tray navigator: could not show context menu for tray item {}: {}".format(
-                    number, result.get("ContextMenuError") or "unknown UI Automation error"
+                print("System tray navigator: right-click failed for icon {}: {}".format(
+                    number, result.get("ContextMenuError") or "unknown Windows error"
                 ))
                 return
+            print("System tray navigator: right-click sent to icon {}.".format(number))
         elif not result.get("Invoked"):
             print("System tray navigator: could not activate tray item {}: {}".format(
                 number, result.get("InvokeError") or "unknown UI Automation error"
             ))
             return
-        if not right_click:
+        else:
             _hide_overlay()
+            print("System tray navigator: activated icon {}.".format(number))
 
-    # Remove the label canvas before opening the context menu. Closing the
-    # overlay after ShowContextMenu returns can dismiss the newly opened menu.
     if right_click:
         _hide_overlay()
+        print("System tray navigator: sending right-click to tray icon {}.".format(number))
 
     _send_uia_request("ContextMenu" if right_click else "Invoke", number, completed)
 
