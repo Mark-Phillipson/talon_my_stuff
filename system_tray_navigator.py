@@ -489,12 +489,8 @@ def _show():
 
 
 def _activate(number, right_click=False):
-    # UI Automation InvokePattern performs the button's default action without
-    # moving the pointer or changing keyboard focus. It does not expose a
-    # genuine right-click operation, so do not pretend otherwise.
-    if right_click:
-        print("System tray navigator: right-click is not supported by the UI Automation provider.")
-        return
+    # Left-click uses UIA InvokePattern. Right-click sends a real Windows
+    # right-button click at the icon bounds, then restores the pointer position.
     if isinstance(number, bool):
         print("System tray navigator: invalid tray icon number.")
         return
@@ -513,16 +509,31 @@ def _activate(number, right_click=False):
     def completed(result, error):
         _operation_lock.release()
         if error:
-            print("System tray navigator UIA operation failed: {}".format(error))
+            print("System tray navigator {} failed for icon {}: {}".format(
+                "right-click" if right_click else "activation", number, error
+            ))
             return
-        if not result.get("Invoked"):
+        if right_click:
+            if not result.get("RightClickSent"):
+                print("System tray navigator: right-click failed for icon {}: {}".format(
+                    number, result.get("ContextMenuError") or "unknown Windows error"
+                ))
+                return
+            print("System tray navigator: right-click sent to icon {}.".format(number))
+        elif not result.get("Invoked"):
             print("System tray navigator: could not activate tray item {}: {}".format(
                 number, result.get("InvokeError") or "unknown UI Automation error"
             ))
             return
-        _hide_overlay()
+        else:
+            _hide_overlay()
+            print("System tray navigator: activated icon {}.".format(number))
 
-    _send_uia_request("Invoke", number, completed)
+    if right_click:
+        _hide_overlay()
+        print("System tray navigator: sending right-click to tray icon {}.".format(number))
+
+    _send_uia_request("ContextMenu" if right_click else "Invoke", number, completed)
 
 
 @mod.action_class

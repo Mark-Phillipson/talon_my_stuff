@@ -1,14 +1,64 @@
 # UI Automation discovery and activation for the Windows notification area.
 param(
-    [ValidateSet("Discover", "Invoke")][string]$Action = "Discover",
+    [ValidateSet("Discover", "Invoke", "ContextMenu")][string]$Action = "Discover",
     [int]$Index = 0,
     [switch]$Server
 )
-# Run under Windows PowerShell; it does not move the pointer or change focus.
+# Run under Windows PowerShell. Context-menu activation briefly moves the pointer, then restores it.
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+[StructLayout(LayoutKind.Sequential)]
+public struct TrayNavigatorCursorPoint
+{
+    public int X;
+    public int Y;
+}
+
+public static class TrayNavigatorContextMenu
+{
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool GetCursorPos(out TrayNavigatorCursorPoint point);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetCursorPos(int x, int y);
+
+    [DllImport("user32.dll")]
+    private static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extraInfo);
+
+    private const uint RIGHTDOWN = 0x0008;
+    private const uint RIGHTUP = 0x0010;
+
+    public static void Show(int x, int y)
+    {
+        TrayNavigatorCursorPoint previous;
+        if (!GetCursorPos(out previous))
+            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "Could not read the current pointer position.");
+
+        try
+        {
+            if (!SetCursorPos(x, y))
+                throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "Could not move the pointer to the tray icon.");
+
+            Thread.Sleep(60);
+            mouse_event(RIGHTDOWN, 0, 0, 0, UIntPtr.Zero);
+            Thread.Sleep(40);
+            mouse_event(RIGHTUP, 0, 0, 0, UIntPtr.Zero);
+            Thread.Sleep(150);
+        }
+        finally
+        {
+            SetCursorPos(previous.X, previous.Y);
+        }
+    }
+}
+'@
 function Invoke-TrayRequest([string]$Action, [int]$Index) {
 if ($Action -eq "Discover" -or $null -eq $script:trayElements) {
     $root = [System.Windows.Automation.AutomationElement]::RootElement
@@ -98,6 +148,24 @@ if ($Action -eq "Discover" -or $null -eq $script:trayElements) {
     
 }
 
+$contextMenuShown = $false
+$contextMenuError = $null
+if ($Action -eq "ContextMenu") {
+    if ($Index -lt 1 -or $Index -gt $script:trayItems.Count) {
+        $contextMenuError = "Tray item index is out of range."
+    } else {
+        try {
+            $bounds = $script:trayItems[$Index - 1].Bounds
+            $x = [int]($bounds.X + ($bounds.Width / 2))
+            $y = [int]($bounds.Y + ($bounds.Height / 2))
+            [TrayNavigatorContextMenu]::Show($x, $y)
+            $contextMenuShown = $true
+        } catch {
+            $contextMenuError = $_.Exception.Message
+        }
+    }
+}
+
 $invoked = $false
 $invokeError = $null
 if ($Action -eq "Invoke") {
@@ -129,6 +197,8 @@ if ($Action -eq "Invoke") {
     TrayItems = @($script:trayItems)
     Invoked = $invoked
     InvokeError = $invokeError
+    RightClickSent = $contextMenuShown
+    ContextMenuError = $contextMenuError
     Elements = @($script:records)
 } | ConvertTo-Json -Depth 8 -Compress
 }
@@ -144,7 +214,8 @@ if ($Server) {
         } catch {
             $errorResult = [pscustomobject]@{
                 Action = "Error"; TrayItems = @(); Invoked = $false
-                InvokeError = $_.Exception.Message; Elements = @()
+                InvokeError = $_.Exception.Message; RightClickSent = $false
+                ContextMenuError = $_.Exception.Message; Elements = @()
             }
             [Console]::Out.WriteLine(($errorResult | ConvertTo-Json -Depth 5 -Compress))
             [Console]::Out.Flush()
