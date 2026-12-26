@@ -65,7 +65,7 @@ launch code:
     sleep(900ms)
     key(enter)
 [launch] snagit editor:
-    app.launch("C:\\Program Files\\TechSmith\\Snagit 2020\\SnagitEditor.exe")
+    ui.launch(path="C:\\Program Files\\TechSmith\\Snagit 2020\\SnagitEditor.exe")
 launch snagit: key(ctrl-alt-=)
 control abbreviation: insert("ctrl")
 ^computer restart$:
