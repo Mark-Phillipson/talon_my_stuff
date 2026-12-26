@@ -143,54 +143,62 @@ def _find_toolbars():
     return unique
 
 
-def _diagnose_uia():
-    """Run a read-only UI Automation probe and log the tray accessibility tree."""
+def _run_uia(action="Discover", index=0):
+    """Run the PowerShell UI Automation helper and return its JSON result."""
     script_path = os.path.join(os.path.dirname(__file__), "system_tray_uia_diagnostic.ps1")
     powershell = shutil.which("powershell.exe")
     if not powershell:
-        candidate = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+        candidate = os.path.join(os.environ.get("SystemRoot", r"C:\\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
         if os.path.isfile(candidate):
             powershell = candidate
     if not powershell:
         print("System tray navigator: Windows PowerShell (powershell.exe) was not found.")
-        return
+        return None
+
+    command = [
+        powershell, "-NoProfile", "-NonInteractive",
+        "-ExecutionPolicy", "Bypass", "-File", script_path,
+        "-Action", action,
+    ]
+    if action == "Invoke":
+        command.extend(["-Index", str(index)])
 
     try:
         completed = subprocess.run(
-            [
-                powershell, "-NoProfile", "-NonInteractive",
-                "-ExecutionPolicy", "Bypass", "-File", script_path,
-            ],
-            capture_output=True,
-            text=True,
-            timeout=30,
+            command, capture_output=True, text=True, timeout=30,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             check=False,
         )
     except Exception as error:
-        print("System tray navigator UIA diagnostic failed: {}".format(error))
-        return
+        print("System tray navigator UIA operation failed: {}".format(error))
+        return None
 
     if completed.returncode != 0:
-        print("System tray navigator UIA diagnostic exited with {}: {}".format(
+        print("System tray navigator UIA operation exited with {}: {}".format(
             completed.returncode, completed.stderr.strip()
         ))
-        return
-
+        return None
     try:
-        result = json.loads(completed.stdout)
+        return json.loads(completed.stdout)
     except (TypeError, ValueError) as error:
-        print("System tray navigator UIA diagnostic returned invalid JSON: {}".format(error))
+        print("System tray navigator UIA returned invalid JSON: {}".format(error))
         if completed.stdout.strip():
             print(completed.stdout.strip()[:4000])
         if completed.stderr.strip():
             print(completed.stderr.strip()[:2000])
-        return
+        return None
 
+
+def _diagnose_uia():
+    """Log the Windows UI Automation tree for the system tray."""
+    result = _run_uia("Discover")
+    if result is None:
+        return
     print(
-        "System tray navigator UIA: windows={}, elements={}, truncated={}".format(
+        "System tray navigator UIA: windows={}, elements={}, tray_items={}, truncated={}".format(
             result.get("WindowsFound"),
             result.get("ElementsVisited"),
+            len(result.get("TrayItems", [])),
             result.get("Truncated"),
         )
     )
@@ -201,21 +209,14 @@ def _diagnose_uia():
             continue
         print(
             "{}{} type={} class={!r} name={!r} id={!r} offscreen={} bounds={} patterns={}".format(
-                indent,
-                element.get("Path", ""),
-                element.get("ControlType", ""),
-                element.get("ClassName", ""),
-                element.get("Name", ""),
-                element.get("AutomationId", ""),
-                element.get("IsOffscreen"),
-                element.get("Bounds"),
-                element.get("Patterns"),
+                indent, element.get("Path", ""), element.get("ControlType", ""),
+                element.get("ClassName", ""), element.get("Name", ""),
+                element.get("AutomationId", ""), element.get("IsOffscreen"),
+                element.get("Bounds"), element.get("Patterns"),
             )
         )
-    if completed.stderr.strip():
-        print("System tray navigator UIA diagnostic warnings: {}".format(
-            completed.stderr.strip()[:2000]
-        ))
+    if result.get("InvokeError"):
+        print("System tray navigator UIA invoke error: {}".format(result["InvokeError"]))
 
 
 def _read_remote(process, address, size):
@@ -319,11 +320,26 @@ def _toolbar_items(toolbar):
 
 
 def _discover_items():
+    result = _run_uia("Discover")
+    if result is None:
+        return []
     discovered = []
-    toolbars = _find_toolbars()
-    for toolbar in toolbars:
-        discovered.extend(_toolbar_items(toolbar))
-    print("System tray navigator: discovered {} tray icon entries".format(len(discovered)))
+    for tray_item in result.get("TrayItems", []):
+        bounds = tray_item.get("Bounds") or {}
+        try:
+            rect = (
+                int(bounds["X"]), int(bounds["Y"]),
+                int(bounds["X"]) + int(bounds["Width"]),
+                int(bounds["Y"]) + int(bounds["Height"]),
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
+        discovered.append({
+            "name": (tray_item.get("Name") or "").strip(),
+            "class": tray_item.get("ClassName", ""),
+            "rect": rect,
+        })
+    print("System tray navigator: discovered {} UIA tray buttons".format(len(discovered)))
     return number_tray_items(discovered)
 
 
@@ -388,9 +404,12 @@ def _show():
 
 
 def _activate(number, right_click=False):
-    global _current_items
-    # Re-discover immediately before activation so stale labels cannot target a
-    # different icon after the overflow panel or taskbar layout has changed.
+    # UI Automation InvokePattern performs the button's default action without
+    # moving the pointer or changing keyboard focus. It does not expose a
+    # genuine right-click operation, so do not pretend otherwise.
+    if right_click:
+        print("System tray navigator: right-click is not supported by the UI Automation provider.")
+        return
     try:
         items = _discover_items()
     except Exception as error:
@@ -401,19 +420,14 @@ def _activate(number, right_click=False):
         print("System tray navigator: tray icon number is no longer available.")
         _show()
         return
-
-    user32, _ = _windows_api()
-    down = WM_RBUTTONDOWN if right_click else WM_LBUTTONDOWN
-    up = WM_RBUTTONUP if right_click else WM_LBUTTONUP
-    result = ctypes.c_size_t()
-    user32.SendMessageTimeoutW(
-        item["owner"], item["callback"], item["uid"], down,
-        SMTO_ABORTIFHUNG, 500, ctypes.byref(result)
-    )
-    user32.SendMessageTimeoutW(
-        item["owner"], item["callback"], item["uid"], up,
-        SMTO_ABORTIFHUNG, 500, ctypes.byref(result)
-    )
+    result = _run_uia("Invoke", number)
+    if result is None:
+        return
+    if not result.get("Invoked"):
+        print("System tray navigator: could not activate tray item {}: {}".format(
+            number, result.get("InvokeError") or "unknown UI Automation error"
+        ))
+        return
     _hide_overlay()
 
 
