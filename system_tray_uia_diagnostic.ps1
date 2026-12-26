@@ -1,6 +1,6 @@
 # UI Automation discovery and activation for the Windows notification area.
 param(
-    [ValidateSet("Discover", "Invoke")][string]$Action = "Discover",
+    [ValidateSet("Discover", "Invoke", "ContextMenu")][string]$Action = "Discover",
     [int]$Index = 0,
     [switch]$Server
 )
@@ -8,6 +8,80 @@ param(
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
+
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+[StructLayout(LayoutKind.Sequential)]
+public struct TrayNavigatorPoint
+{
+    public int X;
+    public int Y;
+    public TrayNavigatorPoint(int x, int y) { X = x; Y = y; }
+}
+
+[ComImport]
+[Guid("FF48DBA4-60EF-4201-AA87-54103EEF594E")]
+[ClassInterface(ClassInterfaceType.None)]
+public class TrayNavigatorCUIAutomation { }
+
+[ComImport]
+[Guid("30CBE57D-D9D0-452A-AB13-7AC5AC4825EE")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface TrayNavigatorIUIAutomation
+{
+    [PreserveSig] int CompareElements(IntPtr first, IntPtr second, [MarshalAs(UnmanagedType.Bool)] out bool same);
+    [PreserveSig] int CompareRuntimeIds(IntPtr first, IntPtr second, [MarshalAs(UnmanagedType.Bool)] out bool same);
+    [PreserveSig] int GetRootElement(out IntPtr root);
+    [PreserveSig] int ElementFromHandle(IntPtr hwnd, out IntPtr element);
+    [PreserveSig] int ElementFromPoint(TrayNavigatorPoint point, out IntPtr element);
+}
+
+public static class TrayNavigatorContextMenu
+{
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    private delegate int ShowContextMenuDelegate(IntPtr element);
+
+    public static void Show(int x, int y)
+    {
+        object automationObject = null;
+        IntPtr element = IntPtr.Zero;
+        IntPtr element3 = IntPtr.Zero;
+        try
+        {
+            automationObject = Activator.CreateInstance(typeof(TrayNavigatorCUIAutomation));
+            var automation = (TrayNavigatorIUIAutomation)automationObject;
+            int hr = automation.ElementFromPoint(new TrayNavigatorPoint(x, y), out element);
+            if (hr < 0) Marshal.ThrowExceptionForHR(hr);
+            if (element == IntPtr.Zero)
+                throw new InvalidOperationException("UI Automation did not find an element at the tray icon position.");
+
+            Guid iid = new Guid("8471DF34-AEE0-4A01-A7DE-7DB9AF12C296");
+            hr = Marshal.QueryInterface(element, ref iid, out element3);
+            if (hr < 0) Marshal.ThrowExceptionForHR(hr);
+            if (element3 == IntPtr.Zero)
+                throw new InvalidOperationException("The tray icon does not expose IUIAutomationElement3.");
+
+            // IUIAutomationElement3.ShowContextMenu follows IUIAutomationElement (82 methods)
+            // and IUIAutomationElement2 (6 methods), after the 3 IUnknown slots.
+            IntPtr vtable = Marshal.ReadIntPtr(element3);
+            IntPtr method = Marshal.ReadIntPtr(vtable, 91 * IntPtr.Size);
+            var showContextMenu = (ShowContextMenuDelegate)Marshal.GetDelegateForFunctionPointer(
+                method, typeof(ShowContextMenuDelegate));
+            hr = showContextMenu(element3);
+            if (hr < 0) Marshal.ThrowExceptionForHR(hr);
+        }
+        finally
+        {
+            if (element3 != IntPtr.Zero) Marshal.Release(element3);
+            if (element != IntPtr.Zero) Marshal.Release(element);
+            if (automationObject != null && Marshal.IsComObject(automationObject))
+                Marshal.FinalReleaseComObject(automationObject);
+        }
+    }
+}
+'@
 
 function Invoke-TrayRequest([string]$Action, [int]$Index) {
 if ($Action -eq "Discover" -or $null -eq $script:trayElements) {
@@ -98,6 +172,24 @@ if ($Action -eq "Discover" -or $null -eq $script:trayElements) {
     
 }
 
+$contextMenuShown = $false
+$contextMenuError = $null
+if ($Action -eq "ContextMenu") {
+    if ($Index -lt 1 -or $Index -gt $script:trayItems.Count) {
+        $contextMenuError = "Tray item index is out of range."
+    } else {
+        try {
+            $bounds = $script:trayItems[$Index - 1].Bounds
+            $x = [int]($bounds.X + ($bounds.Width / 2))
+            $y = [int]($bounds.Y + ($bounds.Height / 2))
+            [TrayNavigatorContextMenu]::Show($x, $y)
+            $contextMenuShown = $true
+        } catch {
+            $contextMenuError = $_.Exception.Message
+        }
+    }
+}
+
 $invoked = $false
 $invokeError = $null
 if ($Action -eq "Invoke") {
@@ -129,6 +221,8 @@ if ($Action -eq "Invoke") {
     TrayItems = @($script:trayItems)
     Invoked = $invoked
     InvokeError = $invokeError
+    ContextMenuShown = $contextMenuShown
+    ContextMenuError = $contextMenuError
     Elements = @($script:records)
 } | ConvertTo-Json -Depth 8 -Compress
 }
@@ -144,7 +238,8 @@ if ($Server) {
         } catch {
             $errorResult = [pscustomobject]@{
                 Action = "Error"; TrayItems = @(); Invoked = $false
-                InvokeError = $_.Exception.Message; Elements = @()
+                InvokeError = $_.Exception.Message; ContextMenuShown = $false
+                ContextMenuError = $_.Exception.Message; Elements = @()
             }
             [Console]::Out.WriteLine(($errorResult | ConvertTo-Json -Depth 5 -Compress))
             [Console]::Out.Flush()
