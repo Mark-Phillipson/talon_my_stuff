@@ -10,6 +10,7 @@ import locale
 import os
 import shutil
 import subprocess
+import time
 import threading
 from ctypes import wintypes
 
@@ -291,7 +292,7 @@ def _diagnose_uia():
         if result.get("InvokeError"):
             print("System tray navigator UIA invoke error: {}".format(result["InvokeError"]))
 
-    _send_uia_request("Discover", 0, completed)
+    _send_uia_request("Diagnose", 0, completed)
 
 
 def _read_remote(process, address, size):
@@ -503,6 +504,7 @@ def _show():
         print("System tray navigator: another UI Automation operation is still running.")
         return
 
+    started_at = time.perf_counter()
     _hide_overlay()
 
     def completed(result, error):
@@ -513,8 +515,16 @@ def _show():
             items = []
         else:
             items = _discover_items(result)
+            print("System tray navigator: UIA discovery={}ms, total={}ms.".format(
+                result.get("DiscoveryMilliseconds", "unknown"),
+                round((time.perf_counter() - started_at) * 1000),
+            ))
         _current_items = items
+        draw_started_at = time.perf_counter()
         _draw_labels(_current_items)
+        print("System tray navigator: label drawing={}ms.".format(
+            round((time.perf_counter() - draw_started_at) * 1000)
+        ))
         if not _current_items:
             print("System tray navigator: no visible notification-area icons were found.")
 
