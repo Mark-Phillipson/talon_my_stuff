@@ -1,6 +1,6 @@
 os: windows
 -
-diagnose tray UI: user.system_tray_navigator_diagnose()
+diagnose tray: user.system_tray_navigator_diagnose()
 system tray labels:
     key(super-b)
     sleep(150ms)
