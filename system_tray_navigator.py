@@ -3,6 +3,7 @@
 The native toolbar API is queried in Explorer's process. No mouse movement or
 keyboard focus changes are used to display the labels or activate an icon.
 """
+import atexit
 import ctypes
 import json
 import os
@@ -37,6 +38,8 @@ SMTO_ABORTIFHUNG = 0x0002
 _canvases = []
 _current_items = []
 _operation_lock = threading.Lock()
+_uia_process = None
+_uia_process_lock = threading.Lock()
 _MAX_BUTTONS_PER_TOOLBAR = 128
 _LABEL_WIDTH = 44
 _LABEL_HEIGHT = 32
@@ -146,50 +149,67 @@ def _find_toolbars():
     return unique
 
 
+def _stop_uia_server():
+    global _uia_process
+    process = _uia_process
+    _uia_process = None
+    if process is not None:
+        try:
+            process.stdin.write(json.dumps({"Action": "Stop"}) + "\\n")
+            process.stdin.flush()
+            process.wait(timeout=1)
+        except Exception:
+            try:
+                process.kill()
+            except Exception:
+                pass
+
+
 def _run_uia(action="Discover", index=0):
-    """Run the PowerShell UI Automation helper and return its JSON result."""
+    """Send UIA requests to one persistent PowerShell process.
+
+    The PowerShell process retains UIA element references between discovery
+    and activation, so selecting a label does not launch PowerShell or rescan
+    the notification area again.
+    """
+    global _uia_process
     script_path = os.path.join(os.path.dirname(__file__), "system_tray_uia_diagnostic.ps1")
     powershell = shutil.which("powershell.exe")
     if not powershell:
-        candidate = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+        candidate = os.path.join(os.environ.get("SystemRoot", r"C:\\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
         if os.path.isfile(candidate):
             powershell = candidate
     if not powershell:
         print("System tray navigator: Windows PowerShell (powershell.exe) was not found.")
         return None
 
-    command = [
-        powershell, "-NoProfile", "-NonInteractive",
-        "-ExecutionPolicy", "Bypass", "-File", script_path,
-        "-Action", action,
-    ]
-    if action == "Invoke":
-        command.extend(["-Index", str(index)])
+    with _uia_process_lock:
+        try:
+            if _uia_process is None or _uia_process.poll() is not None:
+                command = [
+                    powershell, "-NoProfile", "-NonInteractive",
+                    "-ExecutionPolicy", "Bypass", "-File", script_path, "-Server",
+                ]
+                _uia_process = subprocess.Popen(
+                    command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE, text=True, bufsize=1,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+            request = {"Action": action, "Index": index}
+            _uia_process.stdin.write(json.dumps(request) + "\\n")
+            _uia_process.stdin.flush()
+            line = _uia_process.stdout.readline()
+            if not line:
+                error = _uia_process.stderr.read()
+                raise RuntimeError(error.strip() or "PowerShell UIA server stopped unexpectedly.")
+            return json.loads(line)
+        except Exception as error:
+            print("System tray navigator UIA operation failed: {}".format(error))
+            _stop_uia_server()
+            return None
 
-    try:
-        completed = subprocess.run(
-            command, capture_output=True, text=True, timeout=30,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            check=False,
-        )
-    except Exception as error:
-        print("System tray navigator UIA operation failed: {}".format(error))
-        return None
 
-    if completed.returncode != 0:
-        print("System tray navigator UIA operation exited with {}: {}".format(
-            completed.returncode, completed.stderr.strip()
-        ))
-        return None
-    try:
-        return json.loads(completed.stdout)
-    except (TypeError, ValueError) as error:
-        print("System tray navigator UIA returned invalid JSON: {}".format(error))
-        if completed.stdout.strip():
-            print(completed.stdout.strip()[:4000])
-        if completed.stderr.strip():
-            print(completed.stderr.strip()[:2000])
-        return None
+atexit.register(_stop_uia_server)
 
 
 def _diagnose_uia():
