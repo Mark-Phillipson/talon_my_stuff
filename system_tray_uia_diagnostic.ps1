@@ -9,7 +9,7 @@ $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
 $targets = @("Shell_TrayWnd", "NotifyIconOverflowWindow")
 $windows = @()
 foreach ($className in $targets) {
-    $condition = New-Object System.Windows.Automation.PropertyCondition(
+    $condition = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::ClassNameProperty,
         $className
     )
