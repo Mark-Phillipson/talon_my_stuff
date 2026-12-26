@@ -514,7 +514,7 @@ def _activate(number, right_click=False):
             ))
             return
         if right_click:
-            if not result.get("ContextMenuShown"):
+            if not result.get("RightClickSent"):
                 print("System tray navigator: right-click failed for icon {}: {}".format(
                     number, result.get("ContextMenuError") or "unknown Windows error"
                 ))
