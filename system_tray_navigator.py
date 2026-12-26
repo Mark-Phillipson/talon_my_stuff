@@ -489,12 +489,9 @@ def _show():
 
 
 def _activate(number, right_click=False):
-    # UI Automation InvokePattern performs the button's default action without
-    # moving the pointer or changing keyboard focus. It does not expose a
-    # genuine right-click operation, so do not pretend otherwise.
-    if right_click:
-        print("System tray navigator: right-click is not supported by the UI Automation provider.")
-        return
+    # InvokePattern performs the default action. For a context menu, use the
+    # native IUIAutomationElement3.ShowContextMenu method at the icon position.
+    # Neither operation moves the pointer or changes keyboard focus.
     if isinstance(number, bool):
         print("System tray navigator: invalid tray icon number.")
         return
@@ -515,14 +512,20 @@ def _activate(number, right_click=False):
         if error:
             print("System tray navigator UIA operation failed: {}".format(error))
             return
-        if not result.get("Invoked"):
+        if right_click:
+            if not result.get("ContextMenuShown"):
+                print("System tray navigator: could not show context menu for tray item {}: {}".format(
+                    number, result.get("ContextMenuError") or "unknown UI Automation error"
+                ))
+                return
+        elif not result.get("Invoked"):
             print("System tray navigator: could not activate tray item {}: {}".format(
                 number, result.get("InvokeError") or "unknown UI Automation error"
             ))
             return
         _hide_overlay()
 
-    _send_uia_request("Invoke", number, completed)
+    _send_uia_request("ContextMenu" if right_click else "Invoke", number, completed)
 
 
 @mod.action_class
