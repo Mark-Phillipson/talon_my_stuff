@@ -7,7 +7,6 @@ import atexit
 import ctypes
 import json
 import locale
-import msvcrt
 import os
 import shutil
 import subprocess
@@ -173,6 +172,7 @@ def _uia_bytes_available():
     """Return the number of bytes waiting on the PowerShell stdout pipe."""
     if _uia_process is None or _uia_process.poll() is not None:
         return 0
+    import msvcrt
     handle = msvcrt.get_osfhandle(_uia_process.stdout.fileno())
     available = wintypes.DWORD()
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
