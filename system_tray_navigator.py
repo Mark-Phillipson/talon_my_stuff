@@ -108,13 +108,20 @@ def _find_toolbars():
     user32, _ = _windows_api()
     found = []
     parents_found = []
+    class_counts = {}
+    toolbar_visibility = []
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     def callback(hwnd, _):
         class_name = ctypes.create_unicode_buffer(128)
         user32.GetClassNameW(hwnd, class_name, len(class_name))
-        if class_name.value == "ToolbarWindow32" and user32.IsWindowVisible(hwnd):
-            found.append(hwnd)
+        name = class_name.value or "<unknown>"
+        class_counts[name] = class_counts.get(name, 0) + 1
+        if name == "ToolbarWindow32":
+            visible = bool(user32.IsWindowVisible(hwnd))
+            toolbar_visibility.append(visible)
+            if visible:
+                found.append(hwnd)
         return True
 
     for class_name in ("Shell_TrayWnd", "NotifyIconOverflowWindow"):
@@ -122,12 +129,15 @@ def _find_toolbars():
         if parent:
             parents_found.append(class_name)
             user32.EnumChildWindows(parent, ctypes.cast(callback, ctypes.c_void_p), 0)
+
     unique = list(dict.fromkeys(found))
-    print("System tray navigator: parents={}, visible toolbars={}".format(
-        parents_found, len(unique)
+    print("System tray navigator: parents={}, child classes={}".format(
+        parents_found, sorted(class_counts.items())
+    ))
+    print("System tray navigator: ToolbarWindow32 visibility={}".format(
+        toolbar_visibility
     ))
     return unique
-
 
 def _read_remote(process, address, size):
     _, kernel32 = _windows_api()
