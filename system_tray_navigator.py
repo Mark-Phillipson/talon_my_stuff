@@ -10,7 +10,7 @@ from ctypes import wintypes
 from talon import Module, ui
 from talon.canvas import Canvas
 
-from .system_tray_logic import number_tray_items, find_numbered_item, label_position
+from system_tray_logic import number_tray_items, find_numbered_item, label_position
 
 mod = Module()
 
@@ -63,7 +63,6 @@ class TRAYDATA(ctypes.Structure):
         ("hwnd", wintypes.HWND),
         ("uID", wintypes.UINT),
         ("uCallbackMessage", wintypes.UINT),
-        ("reserved", wintypes.DWORD),
         ("hIcon", wintypes.HANDLE),
     ]
 
@@ -71,7 +70,39 @@ class TRAYDATA(ctypes.Structure):
 def _windows_api():
     if os.name != "nt":
         raise OSError("The system tray navigator is available only on Windows.")
-    return ctypes.windll.user32, ctypes.windll.kernel32
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+    user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+    user32.FindWindowW.restype = wintypes.HWND
+    user32.EnumChildWindows.argtypes = [wintypes.HWND, ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM), wintypes.LPARAM]
+    user32.EnumChildWindows.restype = wintypes.BOOL
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetClassNameW.restype = ctypes.c_int
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.IsWindowVisible.restype = wintypes.BOOL
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    user32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.SendMessageW.restype = ctypes.c_ssize_t
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
+    user32.MapWindowPoints.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.POINTER(wintypes.POINT), wintypes.UINT]
+    user32.MapWindowPoints.restype = ctypes.c_int
+    user32.SendMessageTimeoutW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM, wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_size_t)]
+    user32.SendMessageTimeoutW.restype = ctypes.c_ssize_t
+
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.VirtualAllocEx.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_size_t, wintypes.DWORD, wintypes.DWORD]
+    kernel32.VirtualAllocEx.restype = ctypes.c_void_p
+    kernel32.ReadProcessMemory.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)]
+    kernel32.ReadProcessMemory.restype = wintypes.BOOL
+    kernel32.VirtualFreeEx.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_size_t, wintypes.DWORD]
+    kernel32.VirtualFreeEx.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    return user32, kernel32
 
 
 def _find_toolbars():
@@ -196,9 +227,9 @@ def _discover_items():
 
 def _hide_overlay():
     global _canvases
-    for canvas in _canvases:
+    for canvas, draw_callback in _canvases:
         try:
-            canvas.unregister("draw", canvas._tray_draw_callback)
+            canvas.unregister("draw", draw_callback)
         except Exception:
             pass
         try:
@@ -235,10 +266,9 @@ def _draw_labels(items):
                 draw_canvas.paint.color = "FFFFFF"
                 draw_canvas.draw_text(str(item["number"]), x + 8, y + 24)
 
-        canvas._tray_draw_callback = draw
         canvas.register("draw", draw)
         canvas.freeze()
-        _canvases.append(canvas)
+        _canvases.append((canvas, draw))
 
 
 def _show():
