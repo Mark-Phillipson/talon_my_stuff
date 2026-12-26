@@ -441,6 +441,21 @@ def _draw_labels(items):
         def draw(draw_canvas, screen=screen, items=items):
             draw_canvas.paint.style = draw_canvas.paint.Style.FILL
             draw_canvas.paint.typeface = "Segoe UI"
+
+            # Keep the voice command syntax visible while the numbered labels
+            # are on screen, so both activation methods are discoverable.
+            instruction_x = screen.x + 12
+            instruction_y = screen.y + 12
+            draw_canvas.paint.textsize = 16
+            draw_canvas.paint.color = "101820"
+            draw_canvas.draw_rect(Rect(instruction_x, instruction_y, 620, 34))
+            draw_canvas.paint.color = "FFFFFF"
+            draw_canvas.draw_text(
+                "tray <number> = left click   |   tray right click <number> = right click",
+                instruction_x + 10,
+                instruction_y + 23,
+            )
+
             draw_canvas.paint.textsize = 22
             for item in items:
                 x, y, width, height = label_position(
