@@ -197,7 +197,7 @@ if ($Action -eq "Invoke") {
     TrayItems = @($script:trayItems)
     Invoked = $invoked
     InvokeError = $invokeError
-    ContextMenuShown = $contextMenuShown
+    RightClickSent = $contextMenuShown
     ContextMenuError = $contextMenuError
     Elements = @($script:records)
 } | ConvertTo-Json -Depth 8 -Compress
@@ -214,7 +214,7 @@ if ($Server) {
         } catch {
             $errorResult = [pscustomobject]@{
                 Action = "Error"; TrayItems = @(); Invoked = $false
-                InvokeError = $_.Exception.Message; ContextMenuShown = $false
+                InvokeError = $_.Exception.Message; RightClickSent = $false
                 ContextMenuError = $_.Exception.Message; Elements = @()
             }
             [Console]::Out.WriteLine(($errorResult | ConvertTo-Json -Depth 5 -Compress))
