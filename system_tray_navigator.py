@@ -523,6 +523,12 @@ def _activate(number, right_click=False):
                 number, result.get("InvokeError") or "unknown UI Automation error"
             ))
             return
+        if not right_click:
+            _hide_overlay()
+
+    # Remove the label canvas before opening the context menu. Closing the
+    # overlay after ShowContextMenu returns can dismiss the newly opened menu.
+    if right_click:
         _hide_overlay()
 
     _send_uia_request("ContextMenu" if right_click else "Invoke", number, completed)
