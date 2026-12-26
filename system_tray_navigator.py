@@ -415,7 +415,7 @@ def _discover_items(result):
     return number_tray_items(discovered)
 
 
-def _hide_overlay():def _hide_overlay():
+def _hide_overlay():
     global _canvases
     for canvas, draw_callback in _canvases:
         try:
