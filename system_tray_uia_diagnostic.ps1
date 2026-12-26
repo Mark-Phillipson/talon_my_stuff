@@ -44,12 +44,14 @@ function Visit-Element($element, [string]$windowClass, [int]$depth, [string]$pat
             }
         }
         $patterns = @()
-        foreach ($patternId in @(
+        $patternIds = @(
             [System.Windows.Automation.InvokePattern]::Pattern,
             [System.Windows.Automation.TogglePattern]::Pattern,
-            [System.Windows.Automation.SelectionItemPattern]::Pattern,
-            [System.Windows.Automation.AutomationPattern]::LookupById(10018)
-        ) | Where-Object { $null -ne $_ }) {
+            [System.Windows.Automation.SelectionItemPattern]::Pattern
+        )
+        $legacyPattern = [System.Windows.Automation.AutomationPattern]::LookupById(10018)
+        if ($null -ne $legacyPattern) { $patternIds += $legacyPattern }
+        foreach ($patternId in $patternIds) {
             $pattern = $null
             if ($element.TryGetCurrentPattern($patternId, [ref]$pattern)) {
                 $patterns += $patternId.ProgrammaticName
