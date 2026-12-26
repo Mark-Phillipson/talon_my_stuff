@@ -7,7 +7,8 @@ focus merely to display the labels.
 ## Voice commands
 
 - `system tray` — focus the Windows notification area with Win+B (existing command).
-- `system tray labels` — show the numbered labels.
+- `diagnose tray UI` — inspect the Windows UI Automation tree for tray controls and log the results in Talon.
+- `system tray labels` — show the numbered labels (the current legacy discovery implementation is not compatible with some Windows 11 taskbars).
 - `show tray labels` — refresh and show labels without changing focus.
 - `tray 3` — left-click the icon currently numbered 3.
 - `tray right click 3` — right-click the icon currently numbered 3.
@@ -19,10 +20,14 @@ including the overflow toolbar when its popup is open. Numbering follows the
 toolbar discovery order and button order reported by Windows; refresh the
 labels after opening or closing the overflow popup.
 
+## Current Windows 11 diagnostic
+
+Some Windows 11 taskbars no longer expose the legacy `ToolbarWindow32` controls. The `diagnose tray UI` command runs a read-only PowerShell UI Automation probe and logs the accessible descendants of `Shell_TrayWnd` and `NotifyIconOverflowWindow`. It does not move the pointer or change keyboard focus. The output will guide the replacement discovery and activation implementation. The diagnostic is intentionally separate from the existing navigator so that we can verify the actual accessibility tree before changing activation behaviour.
+
 ## Implementation notes and limitations
 
-The navigator reads the native Windows toolbar button records from Explorer's
-process and draws labels with Talon's non-interactive canvas. Icon activation
+The current navigator still reads native Windows toolbar button records from Explorer's
+process and draws labels with Talon's non-interactive canvas. This legacy discovery path is known not to work on the Windows 11 taskbar layout reported by some systems; the UI Automation diagnostic above is the next migration step. Icon activation
 uses the callback message supplied by the tray icon; it does not move the
 pointer. Some tray applications use custom callback behaviour and may ignore
 synthetic activation messages. The accessible name of a notification icon is
