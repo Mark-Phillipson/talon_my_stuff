@@ -9,7 +9,8 @@ $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 
-function Invoke-TrayRequest([string]$Action, [int]$Index) {\n$root = [System.Windows.Automation.AutomationElement]::RootElement
+function Invoke-TrayRequest([string]$Action, [int]$Index) {
+$root = [System.Windows.Automation.AutomationElement]::RootElement
 $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
 $targets = @("Shell_TrayWnd", "NotifyIconOverflowWindow")
 $windows = @()
