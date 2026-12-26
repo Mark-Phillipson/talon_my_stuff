@@ -7,7 +7,7 @@ focus merely to display the labels.
 ## Voice commands
 
 - `system tray` — focus the Windows notification area with Win+B (existing command).
-- `diagnose tray UI` — inspect the Windows UI Automation tree for tray controls and log the results in Talon.
+- `diagnose tray` — inspect the Windows UI Automation tree for tray controls and log the results in Talon.
 - `system tray labels` — show the numbered labels (the current legacy discovery implementation is not compatible with some Windows 11 taskbars).
 - `show tray labels` — refresh and show labels without changing focus.
 - `tray 3` — left-click the icon currently numbered 3.
@@ -22,7 +22,7 @@ labels after opening or closing the overflow popup.
 
 ## Current Windows 11 diagnostic
 
-Some Windows 11 taskbars no longer expose the legacy `ToolbarWindow32` controls. The `diagnose tray UI` command runs a read-only PowerShell UI Automation probe and logs the accessible descendants of `Shell_TrayWnd` and `NotifyIconOverflowWindow`. It does not move the pointer or change keyboard focus. The output will guide the replacement discovery and activation implementation. The diagnostic is intentionally separate from the existing navigator so that we can verify the actual accessibility tree before changing activation behaviour.
+Some Windows 11 taskbars no longer expose the legacy `ToolbarWindow32` controls. The `diagnose tray` command runs a read-only PowerShell UI Automation probe and logs the accessible descendants of `Shell_TrayWnd` and `NotifyIconOverflowWindow`. It does not move the pointer or change keyboard focus. The output will guide the replacement discovery and activation implementation. The diagnostic is intentionally separate from the existing navigator so that we can verify the actual accessibility tree before changing activation behaviour.
 
 ## Implementation notes and limitations
 
