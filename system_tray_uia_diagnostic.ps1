@@ -4,7 +4,7 @@ param(
     [int]$Index = 0,
     [switch]$Server
 )
-# Run under Windows PowerShell; it does not move the pointer or change focus.
+# Run under Windows PowerShell. Context-menu activation briefly moves the pointer, then restores it.
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
@@ -12,77 +12,53 @@ Add-Type -AssemblyName UIAutomationTypes
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
+using System.Threading;
 
 [StructLayout(LayoutKind.Sequential)]
-public struct TrayNavigatorPoint
+public struct TrayNavigatorCursorPoint
 {
     public int X;
     public int Y;
-    public TrayNavigatorPoint(int x, int y) { X = x; Y = y; }
-}
-
-[ComImport]
-[Guid("FF48DBA4-60EF-4201-AA87-54103EEF594E")]
-[ClassInterface(ClassInterfaceType.None)]
-public class TrayNavigatorCUIAutomation { }
-
-[ComImport]
-[Guid("30CBE57D-D9D0-452A-AB13-7AC5AC4825EE")]
-[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-public interface TrayNavigatorIUIAutomation
-{
-    [PreserveSig] int CompareElements(IntPtr first, IntPtr second, [MarshalAs(UnmanagedType.Bool)] out bool same);
-    [PreserveSig] int CompareRuntimeIds(IntPtr first, IntPtr second, [MarshalAs(UnmanagedType.Bool)] out bool same);
-    [PreserveSig] int GetRootElement(out IntPtr root);
-    [PreserveSig] int ElementFromHandle(IntPtr hwnd, out IntPtr element);
-    [PreserveSig] int ElementFromPoint(TrayNavigatorPoint point, out IntPtr element);
 }
 
 public static class TrayNavigatorContextMenu
 {
-    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-    private delegate int ShowContextMenuDelegate(IntPtr element);
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool GetCursorPos(out TrayNavigatorCursorPoint point);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetCursorPos(int x, int y);
+
+    [DllImport("user32.dll")]
+    private static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extraInfo);
+
+    private const uint RIGHTDOWN = 0x0008;
+    private const uint RIGHTUP = 0x0010;
 
     public static void Show(int x, int y)
     {
-        object automationObject = null;
-        IntPtr element = IntPtr.Zero;
-        IntPtr element3 = IntPtr.Zero;
+        TrayNavigatorCursorPoint previous;
+        if (!GetCursorPos(out previous))
+            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "Could not read the current pointer position.");
+
         try
         {
-            automationObject = Activator.CreateInstance(typeof(TrayNavigatorCUIAutomation));
-            var automation = (TrayNavigatorIUIAutomation)automationObject;
-            int hr = automation.ElementFromPoint(new TrayNavigatorPoint(x, y), out element);
-            if (hr < 0) Marshal.ThrowExceptionForHR(hr);
-            if (element == IntPtr.Zero)
-                throw new InvalidOperationException("UI Automation did not find an element at the tray icon position.");
+            if (!SetCursorPos(x, y))
+                throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "Could not move the pointer to the tray icon.");
 
-            Guid iid = new Guid("8471DF34-AEE0-4A01-A7DE-7DB9AF12C296");
-            hr = Marshal.QueryInterface(element, ref iid, out element3);
-            if (hr < 0) Marshal.ThrowExceptionForHR(hr);
-            if (element3 == IntPtr.Zero)
-                throw new InvalidOperationException("The tray icon does not expose IUIAutomationElement3.");
-
-            // IUIAutomationElement3.ShowContextMenu follows IUIAutomationElement (82 methods)
-            // and IUIAutomationElement2 (6 methods), after the 3 IUnknown slots.
-            IntPtr vtable = Marshal.ReadIntPtr(element3);
-            IntPtr method = Marshal.ReadIntPtr(vtable, 91 * IntPtr.Size);
-            var showContextMenu = (ShowContextMenuDelegate)Marshal.GetDelegateForFunctionPointer(
-                method, typeof(ShowContextMenuDelegate));
-            hr = showContextMenu(element3);
-            if (hr < 0) Marshal.ThrowExceptionForHR(hr);
+            Thread.Sleep(60);
+            mouse_event(RIGHTDOWN, 0, 0, 0, UIntPtr.Zero);
+            Thread.Sleep(40);
+            mouse_event(RIGHTUP, 0, 0, 0, UIntPtr.Zero);
+            Thread.Sleep(150);
         }
         finally
         {
-            if (element3 != IntPtr.Zero) Marshal.Release(element3);
-            if (element != IntPtr.Zero) Marshal.Release(element);
-            if (automationObject != null && Marshal.IsComObject(automationObject))
-                Marshal.FinalReleaseComObject(automationObject);
+            SetCursorPos(previous.X, previous.Y);
         }
     }
 }
 '@
-
 function Invoke-TrayRequest([string]$Action, [int]$Index) {
 if ($Action -eq "Discover" -or $null -eq $script:trayElements) {
     $root = [System.Windows.Automation.AutomationElement]::RootElement
