@@ -155,7 +155,7 @@ def _stop_uia_server():
     _uia_process = None
     if process is not None:
         try:
-            process.stdin.write(json.dumps({"Action": "Stop"}) + "\\n")
+            process.stdin.write(json.dumps({"Action": "Stop"}) + "\n")
             process.stdin.flush()
             process.wait(timeout=1)
         except Exception:
@@ -196,7 +196,7 @@ def _run_uia(action="Discover", index=0):
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 )
             request = {"Action": action, "Index": index}
-            _uia_process.stdin.write(json.dumps(request) + "\\n")
+            _uia_process.stdin.write(json.dumps(request) + "\n")
             _uia_process.stdin.flush()
             line = _uia_process.stdout.readline()
             if not line:
