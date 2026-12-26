@@ -148,6 +148,10 @@ def _diagnose_uia():
     script_path = os.path.join(os.path.dirname(__file__), "system_tray_uia_diagnostic.ps1")
     powershell = shutil.which("powershell.exe")
     if not powershell:
+        candidate = os.path.join(os.environ.get("SystemRoot", r"C:\\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+        if os.path.isfile(candidate):
+            powershell = candidate
+    if not powershell:
         print("System tray navigator: Windows PowerShell (powershell.exe) was not found.")
         return
 
