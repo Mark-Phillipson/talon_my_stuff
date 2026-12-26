@@ -107,6 +107,7 @@ def _windows_api():
 def _find_toolbars():
     user32, _ = _windows_api()
     found = []
+    parents_found = []
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     def callback(hwnd, _):
@@ -119,8 +120,13 @@ def _find_toolbars():
     for class_name in ("Shell_TrayWnd", "NotifyIconOverflowWindow"):
         parent = user32.FindWindowW(class_name, None)
         if parent:
+            parents_found.append(class_name)
             user32.EnumChildWindows(parent, ctypes.cast(callback, ctypes.c_void_p), 0)
-    return list(dict.fromkeys(found))
+    unique = list(dict.fromkeys(found))
+    print("System tray navigator: parents={}, visible toolbars={}".format(
+        parents_found, len(unique)
+    ))
+    return unique
 
 
 def _read_remote(process, address, size):
@@ -156,6 +162,9 @@ def _toolbar_items(toolbar):
         PROCESS_VM_OPERATION | PROCESS_VM_READ | PROCESS_VM_WRITE, False, process_id.value
     )
     if not process:
+        print("System tray navigator: OpenProcess failed for toolbar PID {}".format(
+            process_id.value
+        ))
         return []
 
     button_address = _remote_alloc(process, ctypes.sizeof(TBBUTTON))
@@ -169,6 +178,9 @@ def _toolbar_items(toolbar):
     results = []
     try:
         count = min(user32.SendMessageW(toolbar, TB_BUTTONCOUNT, 0, 0), _MAX_BUTTONS_PER_TOOLBAR)
+        print("System tray navigator: toolbar HWND={}, button count={}".format(
+            int(toolbar), count
+        ))
         for index in range(count):
             if not user32.SendMessageW(toolbar, TB_GETBUTTON, index, button_address.value):
                 continue
@@ -219,8 +231,10 @@ def _toolbar_items(toolbar):
 
 def _discover_items():
     discovered = []
-    for toolbar in _find_toolbars():
+    toolbars = _find_toolbars()
+    for toolbar in toolbars:
         discovered.extend(_toolbar_items(toolbar))
+    print("System tray navigator: discovered {} tray icon entries".format(len(discovered)))
     return number_tray_items(discovered)
 
 
