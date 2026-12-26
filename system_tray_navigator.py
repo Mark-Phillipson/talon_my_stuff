@@ -159,7 +159,7 @@ def _stop_uia_server():
     _uia_response_buffer.clear()
     if process is not None:
         try:
-            process.stdin.write((json.dumps({"Action": "Stop"}) + "\\n").encode(locale.getpreferredencoding(False)))
+            process.stdin.write((json.dumps({"Action": "Stop"}) + "\n").encode(locale.getpreferredencoding(False)))
             process.stdin.flush()
             process.wait(timeout=1)
         except Exception:
@@ -197,7 +197,7 @@ def _poll_uia_response(callback):
             chunk = os.read(_uia_process.stdout.fileno(), min(available, 65536))
             _uia_response_buffer.extend(chunk)
 
-        newline = _uia_response_buffer.find(b"\\n")
+        newline = _uia_response_buffer.find(b"\n")
         if newline >= 0:
             line = bytes(_uia_response_buffer[:newline])
             del _uia_response_buffer[:newline + 1]
@@ -221,7 +221,7 @@ def _send_uia_request(action, index, callback):
     powershell = shutil.which("powershell.exe")
     if not powershell:
         candidate = os.path.join(
-            os.environ.get("SystemRoot", r"C:\\Windows"),
+            os.environ.get("SystemRoot", r"C:\Windows"),
             "System32", "WindowsPowerShell", "v1.0", "powershell.exe",
         )
         if os.path.isfile(candidate):
@@ -244,7 +244,7 @@ def _send_uia_request(action, index, callback):
                 )
             _uia_response_buffer.clear()
             request = {"Action": action, "Index": index}
-            payload = (json.dumps(request) + "\\n").encode(locale.getpreferredencoding(False))
+            payload = (json.dumps(request) + "\n").encode(locale.getpreferredencoding(False))
             _uia_process.stdin.write(payload)
             _uia_process.stdin.flush()
         cron.after("50ms", lambda: _poll_uia_response(callback))
@@ -294,7 +294,7 @@ def _diagnose_uia():
     _send_uia_request("Discover", 0, completed)
 
 
-def _read_remote(def _read_remote(process, address, size):
+def _read_remote(process, address, size):
     _, kernel32 = _windows_api()
     buffer = ctypes.create_string_buffer(size)
     bytes_read = ctypes.c_size_t()
