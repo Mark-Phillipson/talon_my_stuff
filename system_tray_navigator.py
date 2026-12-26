@@ -33,7 +33,7 @@ SMTO_ABORTIFHUNG = 0x0002
 _canvases = []
 _current_items = []
 _MAX_BUTTONS_PER_TOOLBAR = 128
-_LABEL_WIDTH = 36
+_LABEL_WIDTH = 44
 _LABEL_HEIGHT = 32
 
 
@@ -256,6 +256,8 @@ def _draw_labels(items):
                 x, y, width, height = label_position(
                     item["rect"], _LABEL_WIDTH, _LABEL_HEIGHT
                 )
+                if y < screen.y:
+                    y = item["rect"][3] + 3
                 center_x = x + width / 2
                 center_y = y + height / 2
                 if not (screen.x <= center_x < screen.x + screen.width
