@@ -42,8 +42,8 @@ function Visit-Element($element, [string]$windowClass, [int]$depth, [string]$pat
             [System.Windows.Automation.InvokePattern]::Pattern,
             [System.Windows.Automation.TogglePattern]::Pattern,
             [System.Windows.Automation.SelectionItemPattern]::Pattern,
-            [System.Windows.Automation.LegacyIAccessiblePattern]::Pattern
-        )) {
+            [System.Windows.Automation.AutomationPattern]::LookupById(10018)
+        ) | Where-Object { $null -ne $_ }) {
             $pattern = $null
             if ($element.TryGetCurrentPattern($patternId, [ref]$pattern)) {
                 $patterns += $patternId.ProgrammaticName
