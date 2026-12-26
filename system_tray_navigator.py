@@ -525,7 +525,7 @@ def _activate(number, right_click=False):
     _send_uia_request("Invoke", number, completed)
 
 
-@mod.action_class@mod.action_class
+@mod.action_class
 class Actions:
     def system_tray_navigator_diagnose():
         """Log the Windows UI Automation tree for the system tray."""
