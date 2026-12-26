@@ -39,6 +39,8 @@ SMTO_ABORTIFHUNG = 0x0002
 
 _canvases = []
 _current_items = []
+_current_items_discovered_at = 0.0
+_DISCOVERY_CACHE_SECONDS = 30
 _operation_lock = threading.Lock()
 _uia_process = None
 _uia_process_lock = threading.Lock()
@@ -497,9 +499,9 @@ def _draw_labels(items):
         _canvases.append((canvas, draw))
 
 
-def _show():
-    """Discover tray buttons asynchronously, then draw on Talon's cron thread."""
-    global _current_items
+def _show(force_refresh=False):
+    """Show cached tray labels immediately, refreshing discovery when needed."""
+    global _current_items, _current_items_discovered_at
     if not _operation_lock.acquire(False):
         print("System tray navigator: another UI Automation operation is still running.")
         return
@@ -507,8 +509,20 @@ def _show():
     started_at = time.perf_counter()
     _hide_overlay()
 
+    cache_age = time.monotonic() - _current_items_discovered_at
+    if (_current_items and not force_refresh and
+            cache_age < _DISCOVERY_CACHE_SECONDS):
+        _draw_labels(_current_items)
+        print("System tray navigator: displayed {} cached tray labels in {}ms (cache age={}s).".format(
+            len(_current_items),
+            round((time.perf_counter() - started_at) * 1000),
+            round(cache_age, 1),
+        ))
+        _operation_lock.release()
+        return
+
     def completed(result, error):
-        global _current_items
+        global _current_items, _current_items_discovered_at
         _operation_lock.release()
         if error:
             print("System tray navigator UIA operation failed: {}".format(error))
@@ -520,6 +534,8 @@ def _show():
                 round((time.perf_counter() - started_at) * 1000),
             ))
         _current_items = items
+        if not error and items:
+            _current_items_discovered_at = time.monotonic()
         draw_started_at = time.perf_counter()
         _draw_labels(_current_items)
         print("System tray navigator: label drawing={}ms.".format(
@@ -588,6 +604,10 @@ class Actions:
     def system_tray_navigator_show():
         """Show numbered labels over visible Windows notification-area icons."""
         _show()
+
+    def system_tray_navigator_refresh():
+        """Refresh the cached Windows notification-area icon list and show labels."""
+        _show(force_refresh=True)
 
     def system_tray_navigator_hide():
         """Hide the system tray numbered labels."""
