@@ -75,7 +75,7 @@ def _windows_api():
 
     user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
     user32.FindWindowW.restype = wintypes.HWND
-    user32.EnumChildWindows.argtypes = [wintypes.HWND, ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM), wintypes.LPARAM]
+    user32.EnumChildWindows.argtypes = [wintypes.HWND, ctypes.c_void_p, wintypes.LPARAM]
     user32.EnumChildWindows.restype = wintypes.BOOL
     user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
     user32.GetClassNameW.restype = ctypes.c_int
@@ -120,7 +120,7 @@ def _find_toolbars():
     for class_name in ("Shell_TrayWnd", "NotifyIconOverflowWindow"):
         parent = user32.FindWindowW(class_name, None)
         if parent:
-            user32.EnumChildWindows(parent, callback, 0)
+            user32.EnumChildWindows(parent, ctypes.cast(callback, ctypes.c_void_p), 0)
     return list(dict.fromkeys(found))
 
 
@@ -171,7 +171,7 @@ def _toolbar_items(toolbar):
     try:
         count = min(user32.SendMessageW(toolbar, TB_BUTTONCOUNT, 0, 0), _MAX_BUTTONS_PER_TOOLBAR)
         for index in range(count):
-            if not user32.SendMessageW(toolbar, TB_GETBUTTON, index, button_address):
+            if not user32.SendMessageW(toolbar, TB_GETBUTTON, index, button_address.value):
                 continue
             raw_button = _read_remote(process, button_address, ctypes.sizeof(TBBUTTON))
             if not raw_button:
@@ -186,7 +186,7 @@ def _toolbar_items(toolbar):
             if not tray_data.hwnd or not tray_data.uCallbackMessage:
                 continue
 
-            if not user32.SendMessageW(toolbar, TB_GETITEMRECT, index, rect_address):
+            if not user32.SendMessageW(toolbar, TB_GETITEMRECT, index, rect_address.value):
                 continue
             raw_rect = _read_remote(process, rect_address, ctypes.sizeof(RECT))
             if not raw_rect:
