@@ -442,21 +442,7 @@ def _draw_labels(items):
             draw_canvas.paint.style = draw_canvas.paint.Style.FILL
             draw_canvas.paint.typeface = "Segoe UI"
 
-            # Keep the voice command syntax visible while the numbered labels
-            # are on screen, so both activation methods are discoverable.
-            instruction_x = screen.x + 12
-            instruction_y = screen.y + 12
-            draw_canvas.paint.textsize = 16
-            draw_canvas.paint.color = "101820"
-            draw_canvas.draw_rect(Rect(instruction_x, instruction_y, 620, 34))
-            draw_canvas.paint.color = "FFFFFF"
-            draw_canvas.draw_text(
-                "tray <number> = left click   |   tray right click <number> = right click",
-                instruction_x + 10,
-                instruction_y + 23,
-            )
-
-            draw_canvas.paint.textsize = 22
+            visible_labels = []
             for item in items:
                 x, y, width, height = label_position(
                     item["rect"], _LABEL_WIDTH, _LABEL_HEIGHT
@@ -465,9 +451,41 @@ def _draw_labels(items):
                     y = item["rect"][3] + 3
                 center_x = x + width / 2
                 center_y = y + height / 2
-                if not (screen.x <= center_x < screen.x + screen.width
+                if (screen.x <= center_x < screen.x + screen.width
                         and screen.y <= center_y < screen.y + screen.height):
-                    continue
+                    visible_labels.append((item, x, y, width, height))
+
+            if visible_labels:
+                # Anchor the help directly above the numbered labels, rather
+                # than at the top of the monitor, so both can be read together.
+                left = min(entry[1] for entry in visible_labels)
+                right = max(entry[1] + entry[3] for entry in visible_labels)
+                top = min(entry[2] for entry in visible_labels)
+                help_width = 440
+                help_height = 38
+                help_x = max(screen.x + 4, min(
+                    (left + right - help_width) / 2,
+                    screen.x + screen.width - help_width - 4,
+                ))
+                help_y = max(screen.y + 2, top - help_height - 4)
+
+                draw_canvas.paint.textsize = 13
+                draw_canvas.paint.color = "101820"
+                draw_canvas.draw_rect(Rect(help_x, help_y, help_width, help_height))
+                draw_canvas.paint.color = "FFFFFF"
+                draw_canvas.draw_text(
+                    "tray <number>  = left click",
+                    help_x + 9,
+                    help_y + 15,
+                )
+                draw_canvas.draw_text(
+                    "tray right click <number>  = right click",
+                    help_x + 9,
+                    help_y + 32,
+                )
+
+            draw_canvas.paint.textsize = 22
+            for item, x, y, width, height in visible_labels:
                 draw_canvas.paint.color = "101820"
                 draw_canvas.draw_rect(Rect(x, y, width, height))
                 draw_canvas.paint.color = "FFFFFF"
