@@ -10,6 +10,7 @@ import locale
 import os
 import shutil
 import subprocess
+import time
 import threading
 from ctypes import wintypes
 
@@ -38,6 +39,8 @@ SMTO_ABORTIFHUNG = 0x0002
 
 _canvases = []
 _current_items = []
+_current_items_discovered_at = 0.0
+_DISCOVERY_CACHE_SECONDS = 30
 _operation_lock = threading.Lock()
 _uia_process = None
 _uia_process_lock = threading.Lock()
@@ -291,7 +294,7 @@ def _diagnose_uia():
         if result.get("InvokeError"):
             print("System tray navigator UIA invoke error: {}".format(result["InvokeError"]))
 
-    _send_uia_request("Discover", 0, completed)
+    _send_uia_request("Diagnose", 0, completed)
 
 
 def _read_remote(process, address, size):
@@ -441,7 +444,8 @@ def _draw_labels(items):
         def draw(draw_canvas, screen=screen, items=items):
             draw_canvas.paint.style = draw_canvas.paint.Style.FILL
             draw_canvas.paint.typeface = "Segoe UI"
-            draw_canvas.paint.textsize = 22
+
+            visible_labels = []
             for item in items:
                 x, y, width, height = label_position(
                     item["rect"], _LABEL_WIDTH, _LABEL_HEIGHT
@@ -450,9 +454,41 @@ def _draw_labels(items):
                     y = item["rect"][3] + 3
                 center_x = x + width / 2
                 center_y = y + height / 2
-                if not (screen.x <= center_x < screen.x + screen.width
+                if (screen.x <= center_x < screen.x + screen.width
                         and screen.y <= center_y < screen.y + screen.height):
-                    continue
+                    visible_labels.append((item, x, y, width, height))
+
+            if visible_labels:
+                # Anchor the help directly above the numbered labels, rather
+                # than at the top of the monitor, so both can be read together.
+                left = min(entry[1] for entry in visible_labels)
+                right = max(entry[1] + entry[3] for entry in visible_labels)
+                top = min(entry[2] for entry in visible_labels)
+                help_width = 440
+                help_height = 38
+                help_x = max(screen.x + 4, min(
+                    (left + right - help_width) / 2,
+                    screen.x + screen.width - help_width - 4,
+                ))
+                help_y = max(screen.y + 2, top - help_height - 4)
+
+                draw_canvas.paint.textsize = 13
+                draw_canvas.paint.color = "101820"
+                draw_canvas.draw_rect(Rect(help_x, help_y, help_width, help_height))
+                draw_canvas.paint.color = "FFFFFF"
+                draw_canvas.draw_text(
+                    "tray <number>  = left click",
+                    help_x + 9,
+                    help_y + 15,
+                )
+                draw_canvas.draw_text(
+                    "tray right click <number>  = right click",
+                    help_x + 9,
+                    help_y + 32,
+                )
+
+            draw_canvas.paint.textsize = 22
+            for item, x, y, width, height in visible_labels:
                 draw_canvas.paint.color = "101820"
                 draw_canvas.draw_rect(Rect(x, y, width, height))
                 draw_canvas.paint.color = "FFFFFF"
@@ -463,25 +499,48 @@ def _draw_labels(items):
         _canvases.append((canvas, draw))
 
 
-def _show():
-    """Discover tray buttons asynchronously, then draw on Talon's cron thread."""
-    global _current_items
+def _show(force_refresh=False):
+    """Show cached tray labels immediately, refreshing discovery when needed."""
+    global _current_items, _current_items_discovered_at
     if not _operation_lock.acquire(False):
         print("System tray navigator: another UI Automation operation is still running.")
         return
 
+    started_at = time.perf_counter()
     _hide_overlay()
 
+    cache_age = time.monotonic() - _current_items_discovered_at
+    if (_current_items and not force_refresh and
+            cache_age < _DISCOVERY_CACHE_SECONDS):
+        _draw_labels(_current_items)
+        print("System tray navigator: displayed {} cached tray labels in {}ms (cache age={}s).".format(
+            len(_current_items),
+            round((time.perf_counter() - started_at) * 1000),
+            round(cache_age, 1),
+        ))
+        _operation_lock.release()
+        return
+
     def completed(result, error):
-        global _current_items
+        global _current_items, _current_items_discovered_at
         _operation_lock.release()
         if error:
             print("System tray navigator UIA operation failed: {}".format(error))
             items = []
         else:
             items = _discover_items(result)
+            print("System tray navigator: UIA discovery={}ms, total={}ms.".format(
+                result.get("DiscoveryMilliseconds", "unknown"),
+                round((time.perf_counter() - started_at) * 1000),
+            ))
         _current_items = items
+        if not error and items:
+            _current_items_discovered_at = time.monotonic()
+        draw_started_at = time.perf_counter()
         _draw_labels(_current_items)
+        print("System tray navigator: label drawing={}ms.".format(
+            round((time.perf_counter() - draw_started_at) * 1000)
+        ))
         if not _current_items:
             print("System tray navigator: no visible notification-area icons were found.")
 
@@ -545,6 +604,10 @@ class Actions:
     def system_tray_navigator_show():
         """Show numbered labels over visible Windows notification-area icons."""
         _show()
+
+    def system_tray_navigator_refresh():
+        """Refresh the cached Windows notification-area icon list and show labels."""
+        _show(force_refresh=True)
 
     def system_tray_navigator_hide():
         """Hide the system tray numbered labels."""
