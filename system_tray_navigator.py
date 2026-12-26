@@ -10,7 +10,7 @@ from ctypes import wintypes
 from talon import Module, ui
 from talon.canvas import Canvas
 
-from system_tray_logic import number_tray_items, find_numbered_item, label_position
+from user.system_tray_logic import number_tray_items, find_numbered_item, label_position
 
 mod = Module()
 
