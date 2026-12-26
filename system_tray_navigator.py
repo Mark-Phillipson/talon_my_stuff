@@ -1,0 +1,302 @@
+"""Windows notification-area icon discovery and voice-selectable labels.
+
+The native toolbar API is queried in Explorer's process. No mouse movement or
+keyboard focus changes are used to display the labels or activate an icon.
+"""
+import ctypes
+import os
+from ctypes import wintypes
+
+from talon import Module, ui
+from talon.canvas import Canvas
+
+from .system_tray_logic import number_tray_items, find_numbered_item, label_position
+
+mod = Module()
+
+WM_LBUTTONDOWN = 0x0201
+WM_LBUTTONUP = 0x0202
+WM_RBUTTONDOWN = 0x0204
+WM_RBUTTONUP = 0x0205
+TB_BUTTONCOUNT = 0x0418
+TB_GETBUTTON = 0x0417
+TB_GETITEMRECT = 0x041D
+PROCESS_VM_OPERATION = 0x0008
+PROCESS_VM_READ = 0x0010
+PROCESS_VM_WRITE = 0x0020
+MEM_COMMIT = 0x1000
+MEM_RESERVE = 0x2000
+MEM_RELEASE = 0x8000
+PAGE_READWRITE = 0x04
+SMTO_ABORTIFHUNG = 0x0002
+
+_canvases = []
+_current_items = []
+_MAX_BUTTONS_PER_TOOLBAR = 128
+_LABEL_WIDTH = 36
+_LABEL_HEIGHT = 32
+
+
+class TBBUTTON(ctypes.Structure):
+    _fields_ = [
+        ("iBitmap", ctypes.c_int),
+        ("idCommand", ctypes.c_int),
+        ("fsState", ctypes.c_byte),
+        ("fsStyle", ctypes.c_byte),
+        ("bReserved", ctypes.c_byte * (6 if ctypes.sizeof(ctypes.c_void_p) == 8 else 2)),
+        ("dwData", ctypes.c_void_p),
+        ("iString", ctypes.c_void_p),
+    ]
+
+
+class RECT(ctypes.Structure):
+    _fields_ = [
+        ("left", wintypes.LONG),
+        ("top", wintypes.LONG),
+        ("right", wintypes.LONG),
+        ("bottom", wintypes.LONG),
+    ]
+
+
+class TRAYDATA(ctypes.Structure):
+    _fields_ = [
+        ("hwnd", wintypes.HWND),
+        ("uID", wintypes.UINT),
+        ("uCallbackMessage", wintypes.UINT),
+        ("reserved", wintypes.DWORD),
+        ("hIcon", wintypes.HANDLE),
+    ]
+
+
+def _windows_api():
+    if os.name != "nt":
+        raise OSError("The system tray navigator is available only on Windows.")
+    return ctypes.windll.user32, ctypes.windll.kernel32
+
+
+def _find_toolbars():
+    user32, _ = _windows_api()
+    found = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def callback(hwnd, _):
+        class_name = ctypes.create_unicode_buffer(128)
+        user32.GetClassNameW(hwnd, class_name, len(class_name))
+        if class_name.value == "ToolbarWindow32" and user32.IsWindowVisible(hwnd):
+            found.append(hwnd)
+        return True
+
+    for class_name in ("Shell_TrayWnd", "NotifyIconOverflowWindow"):
+        parent = user32.FindWindowW(class_name, None)
+        if parent:
+            user32.EnumChildWindows(parent, callback, 0)
+    return list(dict.fromkeys(found))
+
+
+def _read_remote(process, address, size):
+    _, kernel32 = _windows_api()
+    buffer = ctypes.create_string_buffer(size)
+    bytes_read = ctypes.c_size_t()
+    ok = kernel32.ReadProcessMemory(
+        process, ctypes.c_void_p(address), buffer, size, ctypes.byref(bytes_read)
+    )
+    if not ok or bytes_read.value != size:
+        return None
+    return buffer.raw
+
+
+def _remote_alloc(process, size):
+    _, kernel32 = _windows_api()
+    return kernel32.VirtualAllocEx(
+        process, None, size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE
+    )
+
+
+def _remote_free(process, address):
+    _, kernel32 = _windows_api()
+    if address:
+        kernel32.VirtualFreeEx(process, address, 0, MEM_RELEASE)
+
+
+def _toolbar_items(toolbar):
+    user32, kernel32 = _windows_api()
+    process_id = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(toolbar, ctypes.byref(process_id))
+    process = kernel32.OpenProcess(
+        PROCESS_VM_OPERATION | PROCESS_VM_READ | PROCESS_VM_WRITE, False, process_id.value
+    )
+    if not process:
+        return []
+
+    button_address = _remote_alloc(process, ctypes.sizeof(TBBUTTON))
+    rect_address = _remote_alloc(process, ctypes.sizeof(RECT))
+    if not button_address or not rect_address:
+        _remote_free(process, button_address)
+        _remote_free(process, rect_address)
+        kernel32.CloseHandle(process)
+        return []
+
+    results = []
+    try:
+        count = min(user32.SendMessageW(toolbar, TB_BUTTONCOUNT, 0, 0), _MAX_BUTTONS_PER_TOOLBAR)
+        for index in range(count):
+            if not user32.SendMessageW(toolbar, TB_GETBUTTON, index, button_address):
+                continue
+            raw_button = _read_remote(process, button_address, ctypes.sizeof(TBBUTTON))
+            if not raw_button:
+                continue
+            button = TBBUTTON.from_buffer_copy(raw_button)
+            if not button.dwData:
+                continue
+            raw_data = _read_remote(process, button.dwData, ctypes.sizeof(TRAYDATA))
+            if not raw_data:
+                continue
+            tray_data = TRAYDATA.from_buffer_copy(raw_data)
+            if not tray_data.hwnd or not tray_data.uCallbackMessage:
+                continue
+
+            if not user32.SendMessageW(toolbar, TB_GETITEMRECT, index, rect_address):
+                continue
+            raw_rect = _read_remote(process, rect_address, ctypes.sizeof(RECT))
+            if not raw_rect:
+                continue
+            rect = RECT.from_buffer_copy(raw_rect)
+            points = (wintypes.POINT * 2)(
+                wintypes.POINT(rect.left, rect.top),
+                wintypes.POINT(rect.right, rect.bottom),
+            )
+            user32.MapWindowPoints(toolbar, None, points, 2)
+            bounds = (points[0].x, points[0].y, points[1].x, points[1].y)
+            if bounds[2] <= bounds[0] or bounds[3] <= bounds[1]:
+                continue
+
+            owner_title = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(tray_data.hwnd, owner_title, len(owner_title))
+            results.append({
+                "toolbar": toolbar,
+                "owner": tray_data.hwnd,
+                "uid": tray_data.uID,
+                "callback": tray_data.uCallbackMessage,
+                "rect": bounds,
+                "name": owner_title.value,
+            })
+    finally:
+        _remote_free(process, button_address)
+        _remote_free(process, rect_address)
+        kernel32.CloseHandle(process)
+    return results
+
+
+def _discover_items():
+    discovered = []
+    for toolbar in _find_toolbars():
+        discovered.extend(_toolbar_items(toolbar))
+    return number_tray_items(discovered)
+
+
+def _hide_overlay():
+    global _canvases
+    for canvas in _canvases:
+        try:
+            canvas.unregister("draw", canvas._tray_draw_callback)
+        except Exception:
+            pass
+        try:
+            canvas.close()
+        except Exception:
+            pass
+    _canvases = []
+
+
+def _draw_labels(items):
+    _hide_overlay()
+    if not items:
+        return
+
+    for screen in ui.screens():
+        canvas = Canvas.from_screen(screen)
+        canvas.blocks_mouse = False
+
+        def draw(draw_canvas, screen=screen, items=items):
+            draw_canvas.paint.style = draw_canvas.paint.Style.FILL
+            draw_canvas.paint.typeface = "Segoe UI"
+            draw_canvas.paint.textsize = 22
+            for item in items:
+                x, y, width, height = label_position(
+                    item["rect"], _LABEL_WIDTH, _LABEL_HEIGHT
+                )
+                center_x = x + width / 2
+                center_y = y + height / 2
+                if not (screen.x <= center_x < screen.x + screen.width
+                        and screen.y <= center_y < screen.y + screen.height):
+                    continue
+                draw_canvas.paint.color = "101820"
+                draw_canvas.draw_rect(x, y, width, height)
+                draw_canvas.paint.color = "FFFFFF"
+                draw_canvas.draw_text(str(item["number"]), x + 8, y + 24)
+
+        canvas._tray_draw_callback = draw
+        canvas.register("draw", draw)
+        canvas.freeze()
+        _canvases.append(canvas)
+
+
+def _show():
+    global _current_items
+    try:
+        _current_items = _discover_items()
+    except Exception as error:
+        print("System tray navigator: {}".format(error))
+        _current_items = []
+    _draw_labels(_current_items)
+    if not _current_items:
+        print("System tray navigator: no visible notification-area icons were found.")
+
+
+def _activate(number, right_click=False):
+    global _current_items
+    # Re-discover immediately before activation so stale labels cannot target a
+    # different icon after the overflow panel or taskbar layout has changed.
+    try:
+        items = _discover_items()
+    except Exception as error:
+        print("System tray navigator: {}".format(error))
+        return
+    item = find_numbered_item(items, number)
+    if item is None:
+        print("System tray navigator: tray icon number is no longer available.")
+        _show()
+        return
+
+    user32, _ = _windows_api()
+    down = WM_RBUTTONDOWN if right_click else WM_LBUTTONDOWN
+    up = WM_RBUTTONUP if right_click else WM_LBUTTONUP
+    result = ctypes.c_size_t()
+    user32.SendMessageTimeoutW(
+        item["owner"], item["callback"], item["uid"], down,
+        SMTO_ABORTIFHUNG, 500, ctypes.byref(result)
+    )
+    user32.SendMessageTimeoutW(
+        item["owner"], item["callback"], item["uid"], up,
+        SMTO_ABORTIFHUNG, 500, ctypes.byref(result)
+    )
+    _hide_overlay()
+
+
+@mod.action_class
+class Actions:
+    def system_tray_navigator_show():
+        """Show numbered labels over visible Windows notification-area icons."""
+        _show()
+
+    def system_tray_navigator_hide():
+        """Hide the system tray numbered labels."""
+        _hide_overlay()
+
+    def system_tray_navigator_click(number: int):
+        """Activate a visible system tray icon by its displayed number."""
+        _activate(number, False)
+
+    def system_tray_navigator_right_click(number: int):
+        """Right-click a visible system tray icon by its displayed number."""
+        _activate(number, True)
