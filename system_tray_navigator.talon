@@ -1,6 +1,6 @@
 os: windows
 -
-system tray:
+system tray labels:
     key(super-b)
     sleep(150ms)
     user.system_tray_navigator_show()
