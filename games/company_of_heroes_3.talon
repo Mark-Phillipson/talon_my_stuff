@@ -720,3 +720,7 @@ hide overlay:
     user.coh3_dismiss_overlay()
     sleep(30ms)
     key(m)
+start game:
+    mouse_move(1557, 923)
+    sleep(30ms)
+    mouse_click(0)
