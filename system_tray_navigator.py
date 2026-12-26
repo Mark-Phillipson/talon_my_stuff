@@ -12,6 +12,7 @@ from ctypes import wintypes
 
 from talon import Module, ui
 from talon.canvas import Canvas
+from talon.types import Rect
 
 
 mod = Module()
@@ -382,7 +383,7 @@ def _draw_labels(items):
                         and screen.y <= center_y < screen.y + screen.height):
                     continue
                 draw_canvas.paint.color = "101820"
-                draw_canvas.draw_rect(x, y, width, height)
+                draw_canvas.draw_rect(Rect(x, y, width, height))
                 draw_canvas.paint.color = "FFFFFF"
                 draw_canvas.draw_text(str(item["number"]), x + 8, y + 24)
 
