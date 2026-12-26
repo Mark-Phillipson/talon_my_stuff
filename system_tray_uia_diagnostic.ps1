@@ -1,14 +1,15 @@
 # UI Automation discovery and activation for the Windows notification area.
 param(
     [ValidateSet("Discover", "Invoke")][string]$Action = "Discover",
-    [int]$Index = 0
+    [int]$Index = 0,
+    [switch]$Server
 )
 # Run under Windows PowerShell; it does not move the pointer or change focus.
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 
-$root = [System.Windows.Automation.AutomationElement]::RootElement
+function Invoke-TrayRequest([string]$Action, [int]$Index) {\n$root = [System.Windows.Automation.AutomationElement]::RootElement
 $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
 $targets = @("Shell_TrayWnd", "NotifyIconOverflowWindow")
 $windows = @()
@@ -124,3 +125,25 @@ if ($Action -eq "Invoke") {
     InvokeError = $invokeError
     Elements = @($records)
 } | ConvertTo-Json -Depth 8 -Compress
+}
+
+if ($Server) {
+    while ($null -ne ($line = [Console]::In.ReadLine())) {
+        try {
+            $request = $line | ConvertFrom-Json
+            if ($request.Action -eq "Stop") { break }
+            $json = Invoke-TrayRequest ([string]$request.Action) ([int]$request.Index)
+            [Console]::Out.WriteLine($json)
+            [Console]::Out.Flush()
+        } catch {
+            $errorResult = [pscustomobject]@{
+                Action = "Error"; TrayItems = @(); Invoked = $false
+                InvokeError = $_.Exception.Message; Elements = @()
+            }
+            [Console]::Out.WriteLine(($errorResult | ConvertTo-Json -Depth 5 -Compress))
+            [Console]::Out.Flush()
+        }
+    }
+} else {
+    Invoke-TrayRequest $Action $Index
+}
