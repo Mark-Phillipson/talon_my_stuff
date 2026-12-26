@@ -6,6 +6,8 @@ keyboard focus changes are used to display the labels or activate an icon.
 import atexit
 import ctypes
 import json
+import locale
+import msvcrt
 import os
 import shutil
 import subprocess
@@ -40,6 +42,7 @@ _current_items = []
 _operation_lock = threading.Lock()
 _uia_process = None
 _uia_process_lock = threading.Lock()
+_uia_response_buffer = bytearray()
 _MAX_BUTTONS_PER_TOOLBAR = 128
 _LABEL_WIDTH = 44
 _LABEL_HEIGHT = 32
@@ -153,9 +156,10 @@ def _stop_uia_server():
     global _uia_process
     process = _uia_process
     _uia_process = None
+    _uia_response_buffer.clear()
     if process is not None:
         try:
-            process.stdin.write(json.dumps({"Action": "Stop"}) + "\n")
+            process.stdin.write((json.dumps({"Action": "Stop"}) + "\\n").encode(locale.getpreferredencoding(False)))
             process.stdin.flush()
             process.wait(timeout=1)
         except Exception:
@@ -165,48 +169,88 @@ def _stop_uia_server():
                 pass
 
 
-def _run_uia(action="Discover", index=0):
-    """Send UIA requests to one persistent PowerShell process.
+def _uia_bytes_available():
+    """Return the number of bytes waiting on the PowerShell stdout pipe."""
+    if _uia_process is None or _uia_process.poll() is not None:
+        return 0
+    handle = msvcrt.get_osfhandle(_uia_process.stdout.fileno())
+    available = wintypes.DWORD()
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.PeekNamedPipe.argtypes = [
+        wintypes.HANDLE, wintypes.LPVOID, wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD), ctypes.POINTER(wintypes.DWORD),
+        ctypes.POINTER(wintypes.DWORD),
+    ]
+    kernel32.PeekNamedPipe.restype = wintypes.BOOL
+    if not kernel32.PeekNamedPipe(
+        handle, None, 0, None, ctypes.byref(available), None
+    ):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return available.value
 
-    The PowerShell process retains UIA element references between discovery
-    and activation, so selecting a label does not launch PowerShell or rescan
-    the notification area again.
-    """
+
+def _poll_uia_response(callback):
+    """Poll the pipe using Talon's cron scheduler; never block the speech thread."""
+    try:
+        available = _uia_bytes_available()
+        if available:
+            chunk = os.read(_uia_process.stdout.fileno(), min(available, 65536))
+            _uia_response_buffer.extend(chunk)
+
+        newline = _uia_response_buffer.find(b"\\n")
+        if newline >= 0:
+            line = bytes(_uia_response_buffer[:newline])
+            del _uia_response_buffer[:newline + 1]
+            result = json.loads(line.decode(locale.getpreferredencoding(False)))
+            callback(result, None)
+            return
+
+        if _uia_process is None or _uia_process.poll() is not None:
+            error = "PowerShell UIA server stopped before returning a response."
+            callback(None, error)
+            return
+        cron.after("50ms", lambda: _poll_uia_response(callback))
+    except Exception as error:
+        callback(None, str(error))
+
+
+def _send_uia_request(action, index, callback):
+    """Send one request and deliver its response asynchronously on Talon's cron thread."""
     global _uia_process
     script_path = os.path.join(os.path.dirname(__file__), "system_tray_uia_diagnostic.ps1")
     powershell = shutil.which("powershell.exe")
     if not powershell:
-        candidate = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+        candidate = os.path.join(
+            os.environ.get("SystemRoot", r"C:\\Windows"),
+            "System32", "WindowsPowerShell", "v1.0", "powershell.exe",
+        )
         if os.path.isfile(candidate):
             powershell = candidate
     if not powershell:
-        print("System tray navigator: Windows PowerShell (powershell.exe) was not found.")
-        return None
+        callback(None, "Windows PowerShell (powershell.exe) was not found.")
+        return
 
-    with _uia_process_lock:
-        try:
+    try:
+        with _uia_process_lock:
             if _uia_process is None or _uia_process.poll() is not None:
-                command = [
-                    powershell, "-NoProfile", "-NonInteractive",
-                    "-ExecutionPolicy", "Bypass", "-File", script_path, "-Server",
-                ]
                 _uia_process = subprocess.Popen(
-                    command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE, text=True, bufsize=1,
+                    [
+                        powershell, "-NoProfile", "-NonInteractive",
+                        "-ExecutionPolicy", "Bypass", "-File", script_path, "-Server",
+                    ],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL, text=False, bufsize=0,
                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 )
+            _uia_response_buffer.clear()
             request = {"Action": action, "Index": index}
-            _uia_process.stdin.write(json.dumps(request) + "\n")
+            payload = (json.dumps(request) + "\\n").encode(locale.getpreferredencoding(False))
+            _uia_process.stdin.write(payload)
             _uia_process.stdin.flush()
-            line = _uia_process.stdout.readline()
-            if not line:
-                error = _uia_process.stderr.read()
-                raise RuntimeError(error.strip() or "PowerShell UIA server stopped unexpectedly.")
-            return json.loads(line)
-        except Exception as error:
-            print("System tray navigator UIA operation failed: {}".format(error))
-            _stop_uia_server()
-            return None
+        cron.after("50ms", lambda: _poll_uia_response(callback))
+    except Exception as error:
+        _stop_uia_server()
+        callback(None, str(error))
 
 
 atexit.register(_stop_uia_server)
@@ -214,35 +258,43 @@ atexit.register(_stop_uia_server)
 
 def _diagnose_uia():
     """Log the Windows UI Automation tree for the system tray."""
-    result = _run_uia("Discover")
-    if result is None:
+    if not _operation_lock.acquire(False):
+        print("System tray navigator: another UI Automation operation is still running.")
         return
-    print(
-        "System tray navigator UIA: windows={}, elements={}, tray_items={}, truncated={}".format(
-            result.get("WindowsFound"),
-            result.get("ElementsVisited"),
-            len(result.get("TrayItems", [])),
-            result.get("Truncated"),
-        )
-    )
-    for element in result.get("Elements", []):
-        indent = "  " * int(element.get("Depth", 0))
-        if "Error" in element:
-            print("{}{} ERROR: {}".format(indent, element.get("Path"), element["Error"]))
-            continue
+
+    def completed(result, error):
+        _operation_lock.release()
+        if error:
+            print("System tray navigator UIA operation failed: {}".format(error))
+            return
         print(
-            "{}{} type={} class={!r} name={!r} id={!r} offscreen={} bounds={} patterns={}".format(
-                indent, element.get("Path", ""), element.get("ControlType", ""),
-                element.get("ClassName", ""), element.get("Name", ""),
-                element.get("AutomationId", ""), element.get("IsOffscreen"),
-                element.get("Bounds"), element.get("Patterns"),
+            "System tray navigator UIA: windows={}, elements={}, tray_items={}, truncated={}".format(
+                result.get("WindowsFound"),
+                result.get("ElementsVisited"),
+                len(result.get("TrayItems", [])),
+                result.get("Truncated"),
             )
         )
-    if result.get("InvokeError"):
-        print("System tray navigator UIA invoke error: {}".format(result["InvokeError"]))
+        for element in result.get("Elements", []):
+            indent = "  " * int(element.get("Depth", 0))
+            if "Error" in element:
+                print("{}{} ERROR: {}".format(indent, element.get("Path"), element["Error"]))
+                continue
+            print(
+                "{}{} type={} class={!r} name={!r} id={!r} offscreen={} bounds={} patterns={}".format(
+                    indent, element.get("Path", ""), element.get("ControlType", ""),
+                    element.get("ClassName", ""), element.get("Name", ""),
+                    element.get("AutomationId", ""), element.get("IsOffscreen"),
+                    element.get("Bounds"), element.get("Patterns"),
+                )
+            )
+        if result.get("InvokeError"):
+            print("System tray navigator UIA invoke error: {}".format(result["InvokeError"]))
+
+    _send_uia_request("Discover", 0, completed)
 
 
-def _read_remote(process, address, size):
+def _read_remote(def _read_remote(process, address, size):
     _, kernel32 = _windows_api()
     buffer = ctypes.create_string_buffer(size)
     bytes_read = ctypes.c_size_t()
@@ -342,10 +394,7 @@ def _toolbar_items(toolbar):
     return results
 
 
-def _discover_items():
-    result = _run_uia("Discover")
-    if result is None:
-        return []
+def _discover_items(result):
     discovered = []
     for tray_item in result.get("TrayItems", []):
         bounds = tray_item.get("Bounds") or {}
@@ -366,7 +415,7 @@ def _discover_items():
     return number_tray_items(discovered)
 
 
-def _hide_overlay():
+def _hide_overlay():def _hide_overlay():
     global _canvases
     for canvas, draw_callback in _canvases:
         try:
@@ -415,7 +464,7 @@ def _draw_labels(items):
 
 
 def _show():
-    """Discover tray buttons off the speech thread, then draw on Talon's thread."""
+    """Discover tray buttons asynchronously, then draw on Talon's cron thread."""
     global _current_items
     if not _operation_lock.acquire(False):
         print("System tray navigator: another UI Automation operation is still running.")
@@ -423,29 +472,20 @@ def _show():
 
     _hide_overlay()
 
-    def discover():
+    def completed(result, error):
         global _current_items
-        try:
-            items = _discover_items()
-            error = None
-        except Exception as exception:
+        _operation_lock.release()
+        if error:
+            print("System tray navigator UIA operation failed: {}".format(error))
             items = []
-            error = exception
-        finally:
-            _operation_lock.release()
+        else:
+            items = _discover_items(result)
+        _current_items = items
+        _draw_labels(_current_items)
+        if not _current_items:
+            print("System tray navigator: no visible notification-area icons were found.")
 
-        def finish():
-            global _current_items
-            if error:
-                print("System tray navigator: {}".format(error))
-            _current_items = items
-            _draw_labels(_current_items)
-            if not _current_items:
-                print("System tray navigator: no visible notification-area icons were found.")
-
-        cron.after("0s", finish)
-
-    threading.Thread(target=discover, name="SystemTrayDiscover", daemon=True).start()
+    _send_uia_request("Discover", 0, completed)
 
 
 def _activate(number, right_click=False):
@@ -470,28 +510,22 @@ def _activate(number, right_click=False):
         print("System tray navigator: another UI Automation operation is still running.")
         return
 
-    def invoke():
-        try:
-            result = _run_uia("Invoke", number)
-        finally:
-            _operation_lock.release()
+    def completed(result, error):
+        _operation_lock.release()
+        if error:
+            print("System tray navigator UIA operation failed: {}".format(error))
+            return
+        if not result.get("Invoked"):
+            print("System tray navigator: could not activate tray item {}: {}".format(
+                number, result.get("InvokeError") or "unknown UI Automation error"
+            ))
+            return
+        _hide_overlay()
 
-        def finish():
-            if result is None:
-                return
-            if not result.get("Invoked"):
-                print("System tray navigator: could not activate tray item {}: {}".format(
-                    number, result.get("InvokeError") or "unknown UI Automation error"
-                ))
-                return
-            _hide_overlay()
-
-        cron.after("0s", finish)
-
-    threading.Thread(target=invoke, name="SystemTrayInvoke", daemon=True).start()
+    _send_uia_request("Invoke", number, completed)
 
 
-@mod.action_class
+@mod.action_class@mod.action_class
 class Actions:
     def system_tray_navigator_diagnose():
         """Log the Windows UI Automation tree for the system tray."""
