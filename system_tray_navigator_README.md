@@ -6,7 +6,8 @@ focus merely to display the labels.
 
 ## Voice commands
 
-- `system tray` — focus the Windows notification area with Win+B, then show labels.
+- `system tray` — focus the Windows notification area with Win+B (existing command).
+- `system tray labels` — show the numbered labels.
 - `show tray labels` — refresh and show labels without changing focus.
 - `tray 3` — left-click the icon currently numbered 3.
 - `tray right click 3` — right-click the icon currently numbered 3.
