@@ -11,5 +11,5 @@ tray <number>:
     user.system_tray_navigator_click(number)
 tray right click <number>:
     user.system_tray_navigator_right_click(number)
-tray right-click <number_small>:
-    user.system_tray_navigator_right_click(number_small)
+tray right-click <number>:
+    user.system_tray_navigator_right_click(number)
