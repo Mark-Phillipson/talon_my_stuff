@@ -1,4 +1,8 @@
-# Diagnostic-only UI Automation probe for the Windows notification area.
+# UI Automation discovery and activation for the Windows notification area.
+param(
+    [ValidateSet("Discover", "Invoke")][string]$Action = "Discover",
+    [int]$Index = 0
+)
 # Run under Windows PowerShell; it does not move the pointer or change focus.
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName UIAutomationClient
@@ -20,6 +24,8 @@ foreach ($className in $targets) {
 }
 
 $records = [System.Collections.Generic.List[object]]::new()
+$script:trayItems = [System.Collections.Generic.List[object]]::new()
+$script:trayElements = [System.Collections.Generic.List[object]]::new()
 $script:visited = 0
 function Visit-Element($element, [string]$windowClass, [int]$depth, [string]$path) {
     if ($null -eq $element -or $script:visited -ge 500 -or $depth -gt 8) { return }
@@ -55,6 +61,15 @@ function Visit-Element($element, [string]$windowClass, [int]$depth, [string]$pat
             ControlType = $controlType; IsOffscreen = $offscreen
             Bounds = $bounds; Patterns = $patterns
         })
+        if ($controlType -eq "ControlType.Button" -and
+            $class -like "SystemTray.*" -and -not $offscreen -and
+            $null -ne $bounds -and $patterns -contains "InvokePatternIdentifiers.Pattern") {
+            $script:trayItems.Add([pscustomobject]@{
+                Name = $name; ClassName = $class; AutomationId = $automationId
+                Bounds = $bounds
+            })
+            $script:trayElements.Add($element)
+        }
         $child = $walker.GetFirstChild($element)
         $index = 0
         while ($null -ne $child -and $script:visited -lt 500) {
@@ -73,9 +88,37 @@ function Visit-Element($element, [string]$windowClass, [int]$depth, [string]$pat
 foreach ($window in $windows) {
     Visit-Element $window.Element $window.ClassName 0 $window.ClassName
 }
+
+$invoked = $false
+$invokeError = $null
+if ($Action -eq "Invoke") {
+    if ($Index -lt 1 -or $Index -gt $script:trayElements.Count) {
+        $invokeError = "Tray item index is out of range."
+    } else {
+        try {
+            $invokePattern = $null
+            $element = $script:trayElements[$Index - 1]
+            if ($element.TryGetCurrentPattern(
+                [System.Windows.Automation.InvokePattern]::Pattern,
+                [ref]$invokePattern
+            )) {
+                $invokePattern.Invoke()
+                $invoked = $true
+            } else {
+                $invokeError = "Tray item does not support InvokePattern."
+            }
+        } catch {
+            $invokeError = $_.Exception.Message
+        }
+    }
+}
 [pscustomobject]@{
+    Action = $Action
     WindowsFound = $windows.Count
     ElementsVisited = $script:visited
     Truncated = ($script:visited -ge 500)
+    TrayItems = @($script:trayItems)
+    Invoked = $invoked
+    InvokeError = $invokeError
     Elements = @($records)
 } | ConvertTo-Json -Depth 8 -Compress
