@@ -44,3 +44,24 @@ captures points using the current mouse position, exposes the configured point
 phrases to Talon's dynamic list system, and displays point IDs as HUD labels.
 The queued-order command that consumes one or more point phrases is a separate
 next step; the existing COH3 commands are left unchanged.
+
+
+## Experimental automatic resource detection
+
+Open the tactical map and say **auto detect resource points**. Talon captures
+the primary display, reads resource-value labels with Tesseract, estimates the
+blue player-territory centre, and numbers each detected resource category from
+nearest to furthest. Generated coordinates are held for the current Talon
+session only; no map-specific JSON coordinate file is required.
+
+This is an experimental first pass, not yet a replacement for manual setup:
+
+- It currently recognises the reference map's displayed values: +8 fuel,
+  +10 munitions, and +16 manpower. Other values need a configurable mapping.
+- Victory-point stars are not yet detected automatically.
+- OCR can miss or misread labels. Review the on-screen IDs before issuing
+  capture commands.
+- Detection captures the primary display, so keep the tactical map visible
+  there and use the same display for the game.
+
+The existing manual map commands remain available.
