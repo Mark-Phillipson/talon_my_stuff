@@ -679,7 +679,7 @@ map corner bottom right: user.coh3_set_map_corner("bottomRight")
 record [map] point {user.coh3_category} [spoken] as <user.text>:
     user.coh3_record_point(coh3_category, text)
 move map point {user.coh3_point}: user.coh3_move_map_point(coh3_point)
-delete map point {user.coh3_point}: 
+delete (map | mac) point {user.coh3_point}: 
     print("Deleted map point: " + coh3_point)
     user.coh3_delete_map_point(coh3_point)
 auto detect resource points: user.coh3_auto_detect_map_points()
