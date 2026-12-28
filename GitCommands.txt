@@ -1,0 +1,1 @@
+Set-Location 'C:\Users\MPhil\AppData\Roaming\talon\user\mystuff\talon_my_stuff'; git add -A; if (git diff --cached --quiet) { Write-Host 'No uncommitted changes to commit.' } else { git commit -m 'Latest results'; if ($LASTEXITCODE -eq 0) { git push } }

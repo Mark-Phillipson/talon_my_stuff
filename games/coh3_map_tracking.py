@@ -3,6 +3,7 @@
 Coordinates are stored normalized (0..1) against the tactical-map rectangle.
 Each map is stored as a separate JSON file in games/coh3_maps.
 """
+import importlib.util
 import json
 import re
 from pathlib import Path
@@ -32,6 +33,7 @@ _current_map = None
 _current_path = None
 _current_data = None
 _map_label_canvas = None
+_command_annotations_visible = True
 
 
 def _slug(value):
@@ -67,9 +69,26 @@ def _normalize_spoken_phrase(spoken: str, point_id: str = ""):
     if re.fullmatch(r"[a-z]+\d+", phrase):
         prefix, suffix = re.match(r"([a-z]+)(\d+)", phrase).groups()
         return f"{prefix} {_number_to_words(suffix)}"
-    if re.fullmatch(r"\d+", phrase):
-        return _number_to_words(phrase)
+    # Talon's dynamic lists expect spoken number words, not digit tokens.
+    # Convert numbers anywhere in a phrase, e.g. "munitions 1" -> "munitions one".
+    phrase = re.sub(r"\d+", lambda match: _number_to_words(match.group()), phrase)
     return phrase
+
+
+def _normalize_spoken_phrases(spoken, point_id: str = ""):
+    """Return a de-duplicated list of accepted spoken variants."""
+    if isinstance(spoken, str):
+        spoken = [spoken]
+    if not isinstance(spoken, list) or not spoken:
+        raise ValueError(
+            f"Spoken phrases for {point_id or 'point'} must be a non-empty array"
+        )
+    phrases = []
+    for phrase in spoken:
+        normalized = _normalize_spoken_phrase(phrase, point_id)
+        if normalized not in phrases:
+            phrases.append(normalized)
+    return phrases
 
 
 def _map_files():
@@ -103,7 +122,11 @@ def _validate_map(data):
                 raise ValueError(f"Each {category} point must be an object")
             if not point.get("id") or not point.get("spoken"):
                 raise ValueError(f"Each {category} point requires id and spoken")
-            point["spoken"] = _normalize_spoken_phrase(point["spoken"], point.get("id"))
+            # Older profiles used a single string; transparently migrate it
+            # in memory to the current array-based representation.
+            point["spoken"] = _normalize_spoken_phrases(
+                point["spoken"], point.get("id")
+            )
             if not isinstance(point.get("x"), (int, float)) or not 0 <= point["x"] <= 1:
                 raise ValueError(f"{point['id']} x must be between 0 and 1")
             if not isinstance(point.get("y"), (int, float)) or not 0 <= point["y"] <= 1:
@@ -111,9 +134,12 @@ def _validate_map(data):
 
 
 def _save_current():
-    if _current_path is None or _current_data is None:
+    if _current_data is None:
         raise ValueError("Load or create a map first")
     _validate_map(_current_data)
+    if _current_path is None:
+        # Session-only automatic detection is intentionally not persisted.
+        return
     with _current_path.open("w", encoding="utf-8") as file:
         json.dump(_current_data, file, indent=2, ensure_ascii=False)
         file.write("\n")
@@ -143,6 +169,54 @@ def _clear_map_labels():
         _map_label_canvas = None
 
 
+def _paint_command_annotations(canvas, bounds):
+    """Draw a compact, non-blocking command cheat sheet around the map edges."""
+    if not _command_annotations_visible:
+        return
+
+    canvas.paint.typeface = "Segoe UI"
+    canvas.paint.textsize = 13
+    canvas.paint.style = canvas.paint.Style.FILL
+    padding = 7
+    line_height = 18
+    gap = 8
+    panels = [
+        (bounds["left"] + gap, bounds["top"] + gap, [
+            "LOAD: load map <map>",
+            "EXAMPLE: load map crossroads",
+            "SHOW: show commands",
+            "HIDE: hide commands",
+        ]),
+        (bounds["right"] - 650 - gap, bounds["top"] + gap, [
+            "CAPTURE: capture <point>",
+            "EXAMPLE: capture mike three",
+            "GROUP: capture <point> with group <number>",
+            "EXAMPLE: capture fox two with group one",
+        ]),
+        (bounds["left"] + gap, bounds["bottom"] - (4 * line_height + 2 * padding) - gap, [
+            "RECORD: record map point <category> spoken as <name>",
+            "EXAMPLE: record map point fuel spoken as fox one",
+            "ALL: capture all <category> with group <number>",
+            "EXAMPLE: capture all fuel with group one",
+        ]),
+        (bounds["right"] - 650 - gap, bounds["bottom"] - (4 * line_height + 2 * padding) - gap, [
+            "MOVE: move map point <point>",
+            "EXAMPLE: move map point mike three",
+            "DELETE: delete map point <spoken name>",
+            "EXAMPLE: delete map point fox two",
+        ]),
+    ]
+
+    for x, y, lines in panels:
+        width = max(canvas.paint.measure_text(line)[1].width for line in lines) + 2 * padding
+        height = len(lines) * line_height + 2 * padding
+        canvas.paint.color = "000000"
+        canvas.draw_rect(Rect(x, y, width, height))
+        canvas.paint.color = "FFFFFF"
+        for index, line in enumerate(lines):
+            canvas.draw_text(line, x + padding, y + padding + (index + 1) * line_height - 3)
+
+
 def _paint_map_labels(canvas):
     if not _current_data:
         return
@@ -155,24 +229,105 @@ def _paint_map_labels(canvas):
     if width <= 0 or height <= 0:
         return
 
+    _paint_command_annotations(canvas, bounds)
+
     canvas.paint.typeface = "Segoe UI"
     canvas.paint.textsize = 18
     canvas.paint.style = canvas.paint.Style.FILL
-    for point in _point_entries():
+    padding = 6
+    gap = 9
+    placed = []
+
+    points = sorted(
+        _point_entries(),
+        key=lambda point: (
+            round(top + point["y"] * height),
+            round(left + point["x"] * width),
+            point["id"],
+        ),
+    )
+    anchors = [
+        (
+            round(left + point["x"] * width),
+            round(top + point["y"] * height),
+        )
+        for point in points
+    ]
+    for point in points:
         x = round(left + point["x"] * width)
         y = round(top + point["y"] * height)
+
+        # Draw a crosshair at the exact stored coordinate used for capture.
+        # The label is deliberately offset; this marker is the true target.
+        canvas.paint.style = canvas.paint.Style.STROKE
+        canvas.paint.stroke_width = 2
+        canvas.paint.color = "000000"
+        canvas.draw_line(x - 9, y, x + 9, y)
+        canvas.draw_line(x, y - 9, x, y + 9)
+        canvas.paint.color = "00FFFF"
+        canvas.draw_line(x - 7, y, x + 7, y)
+        canvas.draw_line(x, y - 7, x, y + 7)
+        canvas.paint.style = canvas.paint.Style.FILL
+
         text = point["id"]
         text_rect = canvas.paint.measure_text(text)[1]
-        padding = 6
         box_w = text_rect.width + padding * 2
         box_h = text_rect.height + padding * 2
-        label_x = x - box_w - 12
-        label_y = y - box_h - 12
+
+        # Try positions around the marker in a stable order. This keeps the
+        # label close to its point while avoiding labels already on screen.
+        candidates = [
+            (x - box_w - gap, y - box_h - gap),
+            (x + gap, y - box_h - gap),
+            (x - box_w - gap, y + gap),
+            (x + gap, y + gap),
+            (x - box_w - gap, y - box_h // 2),
+            (x + gap, y - box_h // 2),
+            (x - box_w // 2, y - box_h - gap),
+            (x - box_w // 2, y + gap),
+        ]
+
+        def overlaps(a, b):
+            return not (
+                a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0]
+                or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1]
+            )
+
+        valid = []
+        for label_x, label_y in candidates:
+            label_x = max(2, min(label_x, bounds["right"] - box_w - 2))
+            label_y = max(2, min(label_y, bounds["bottom"] - box_h - 2))
+            rect = (label_x, label_y, box_w, box_h)
+            if any(overlaps(rect, existing) for existing in placed):
+                continue
+            if any(
+                abs(label_x + box_w / 2 - ax) < box_w / 2 + 8
+                and abs(label_y + box_h / 2 - ay) < box_h / 2 + 8
+                for ax, ay in anchors if (ax, ay) != (x, y)
+            ):
+                continue
+            valid.append((label_x, label_y))
+        if valid:
+            label_x, label_y = valid[0]
+        else:
+            # Dense clusters may have no collision-free slot. Choose the
+            # candidate that overlaps the fewest existing labels.
+            scored = []
+            for candidate_x, candidate_y in candidates:
+                candidate_x = max(2, min(candidate_x, bounds["right"] - box_w - 2))
+                candidate_y = max(2, min(candidate_y, bounds["bottom"] - box_h - 2))
+                candidate_rect = (candidate_x, candidate_y, box_w, box_h)
+                collision_count = sum(
+                    overlaps(candidate_rect, existing) for existing in placed
+                )
+                scored.append((collision_count, candidate_x, candidate_y))
+            _, label_x, label_y = min(scored)
 
         canvas.paint.color = "000000"
         canvas.draw_rect(Rect(label_x, label_y, box_w, box_h))
         canvas.paint.color = "FFFF00"
         canvas.draw_text(text, label_x + padding, label_y + box_h - padding)
+        placed.append((label_x, label_y, box_w, box_h))
 
 
 def _refresh_labels():
@@ -210,7 +365,31 @@ def _update_talon_lists():
 
     points = {}
     for point in _point_entries():
-        points[point["spoken"]] = point["id"]
+        # Accept both the configured custom phrase and the point's stable ID.
+        # Talon list entries use spoken number words (for example, "mike three").
+        for phrase in point["spoken"]:
+            existing = points.get(phrase)
+            if existing is not None and existing != point["id"]:
+                print(
+                    f"[COH3] Spoken phrase '{phrase}' is shared by "
+                    f"{existing} and {point['id']}; keeping the first match"
+                )
+                continue
+            points[phrase] = point["id"]
+        point_id_match = re.fullmatch(r"([A-Z])(\d+)", point["id"])
+        if point_id_match:
+            letter, number = point_id_match.groups()
+            spoken_prefix = {
+                "M": "mike",
+                "F": "fox",
+                "P": "pitt",
+                "V": "victor",
+            }.get(letter)
+            if spoken_prefix:
+                alias = f"{spoken_prefix} {_number_to_words(number)}"
+                existing = points.get(alias)
+                if existing is None or existing == point["id"]:
+                    points[alias] = point["id"]
 
     ctx.lists["user.coh3_map"] = maps
     ctx.lists["user.coh3_point"] = points
@@ -282,6 +461,10 @@ class Actions:
         _current_data = data
         _update_talon_lists()
         _refresh_labels()
+        # Show the command cheat sheet whenever a saved map is loaded, so
+        # the point-editing commands are immediately available as a reminder.
+        _command_annotations_visible = True
+        _refresh_labels()
         actions.app.notify(f"COH3 map loaded: {_current_map}")
 
     def coh3_set_map_corner(corner: str):
@@ -314,7 +497,9 @@ class Actions:
         if category == "victory" and _current_data["gameMode"] == "annihilation":
             raise ValueError("Annihilation maps do not have victory points")
         spoken = _normalize_spoken_phrase(spoken, "captured point")
-        if any(point["spoken"].lower() == spoken for point in _point_entries()):
+        if any(
+            spoken in point["spoken"] for point in _point_entries()
+        ):
             raise ValueError(f"That spoken phrase is already in use: {spoken}")
         bounds = _current_data.get("tacticalMapBounds")
         if not bounds or not all(key in bounds for key in ("left", "top", "right", "bottom")):
@@ -346,7 +531,7 @@ class Actions:
         point_id = f"{prefix}{max(numbers, default=0) + 1}"
         entries.append({
             "id": point_id,
-            "spoken": spoken,
+            "spoken": [spoken],
             "x": round(normalized_x, 6),
             "y": round(normalized_y, 6),
         })
@@ -354,6 +539,83 @@ class Actions:
         _update_talon_lists()
         _refresh_labels()
         actions.app.notify(f"Saved {point_id} as {spoken}")
+
+    def coh3_move_map_point(point_id: str):
+        """Move an existing map point to the current pointer position."""
+        if _current_data is None or _current_path is None:
+            raise ValueError("Load a saved map profile before editing points")
+        bounds = _current_data.get("tacticalMapBounds")
+        if not bounds or not all(key in bounds for key in ("left", "top", "right", "bottom")):
+            raise ValueError("Set tactical-map corners before moving points")
+        width = bounds["right"] - bounds["left"]
+        height = bounds["bottom"] - bounds["top"]
+        if width <= 0 or height <= 0:
+            raise ValueError("Tactical-map bounds are invalid")
+
+        x = actions.user.query_mouse_position_x()
+        y = actions.user.query_mouse_position_y()
+        normalized_x = (x - bounds["left"]) / width
+        normalized_y = (y - bounds["top"]) / height
+        if not 0 <= normalized_x <= 1 or not 0 <= normalized_y <= 1:
+            raise ValueError("Pointer is outside the calibrated tactical map")
+
+        for point in _point_entries():
+            if point["id"] == point_id:
+                point["x"] = round(normalized_x, 6)
+                point["y"] = round(normalized_y, 6)
+                _save_current()
+                _refresh_labels()
+                actions.app.notify(f"Moved {point_id} and saved map")
+                return
+        raise ValueError(f"Unknown map point: {point_id}")
+
+    def coh3_delete_map_point_from_spoken(spoken: str):
+        """Resolve a spoken point ID such as 'mike three' and delete that point."""
+        phrase = _normalize_spoken_phrase(spoken)
+        prefixes = {
+            "M": "mike",
+            "F": "fox",
+            "P": "pitt",
+            "V": "victor",
+        }
+
+        matches = set()
+        for point in _point_entries():
+            if phrase in _normalize_spoken_phrases(point["spoken"], point["id"]):
+                matches.add(point["id"])
+                continue
+
+            point_id_match = re.fullmatch(r"([A-Z])(\d+)", point["id"])
+            if point_id_match:
+                letter, number = point_id_match.groups()
+                prefix_word = prefixes.get(letter)
+                if prefix_word and phrase == f"{prefix_word} {_number_to_words(number)}":
+                    matches.add(point["id"])
+
+        if not matches:
+            raise ValueError(f"No map point matches the spoken phrase: {spoken}")
+        if len(matches) > 1:
+            raise ValueError(f"Spoken phrase is ambiguous: {spoken}")
+
+        point_id = matches.pop()
+        print(f"[COH3] Delete command resolved to point ID: {point_id}")
+        actions.user.coh3_delete_map_point(point_id)
+
+    def coh3_delete_map_point(point_id: str):
+        """Delete an existing point from the loaded map profile."""
+        if _current_data is None or _current_path is None:
+            raise ValueError("Load a saved map profile before editing points")
+        for category in CATEGORIES:
+            entries = _current_data["points"].get(category, [])
+            for index, point in enumerate(entries):
+                if point["id"] == point_id:
+                    del entries[index]
+                    _save_current()
+                    _update_talon_lists()
+                    _refresh_labels()
+                    actions.app.notify(f"Deleted {point_id} and saved map")
+                    return
+        raise ValueError(f"Unknown map point: {point_id}")
 
     def coh3_capture_point(point_id: str):
         """Shift-right-click a single point on the tactical map."""
@@ -377,6 +639,228 @@ class Actions:
         for point in _current_data["points"].get(category, []):
             actions.user.coh3_capture_point(point["id"])
 
+    def coh3_auto_detect_map_points():
+        """Detect resource points on the current tactical map for this session."""
+        global _current_map, _current_path, _current_data
+        # Load the experimental detector only when requested. It reuses the
+        # screen-ocr package bundled with talon-gaze-ocr and Talon's native OCR.
+        try:
+            detector_path = Path(__file__).with_name("coh3_auto_map_detection.py")
+            spec = importlib.util.spec_from_file_location(
+                "coh3_auto_map_detection", detector_path
+            )
+            if spec is None or spec.loader is None:
+                raise ImportError(f"Could not create a module loader for {detector_path}")
+            detector = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(detector)
+            result = detector.detect_resource_points()
+        except Exception as error:
+            message = (
+                "COH3 automatic detection failed: "
+                f"{type(error).__name__}: {error}"
+            )
+            actions.app.notify(message)
+            raise RuntimeError(message) from error
+
+        width, height = result["imageSize"]
+        points = {category: [] for category in CATEGORIES}
+        for detected in result["points"]:
+            points[detected["category"]].append({
+                "id": detected["id"],
+                "spoken": _normalize_spoken_phrase(detected["spoken"]),
+                "x": detected["x"],
+                "y": detected["y"],
+            })
+
+        # Automatic detections are session-only; no per-map JSON is written.
+        _current_map = "Automatic tactical-map detection"
+        _current_path = None
+        _current_data = {
+            "mapName": _current_map,
+            "gameMode": "victoryPoint",
+            "tacticalMapBounds": {
+                "left": 0, "top": 0, "right": width, "bottom": height,
+            },
+            "points": points,
+        }
+        _update_talon_lists()
+        _refresh_labels()
+        actions.app.notify("Automatic detection complete. Review the markers before using voice targeting.")
+        for warning in result["warnings"]:
+            print(f"COH3 automatic detection: {warning}")
+
+    def coh3_analyse_map_with_ai(map_name: str):
+        """Analyse the visible COH3 map once with OpenAI and save its points."""
+        global _current_map, _current_path, _current_data
+        if not map_name or not map_name.strip():
+            raise ValueError("Provide a name for this map")
+        MAP_DIR.mkdir(parents=True, exist_ok=True)
+        path = MAP_DIR / f"{_slug(map_name)}.json"
+        if path.exists():
+            raise ValueError(
+                f"Map profile already exists: {path.stem}. "
+                "Load the existing map or choose a different name; existing profiles are never overwritten."
+            )
+
+        try:
+            detector_path = Path(__file__).with_name("coh3_auto_map_detection.py")
+            spec = importlib.util.spec_from_file_location(
+                "coh3_auto_map_detection", detector_path
+            )
+            if spec is None or spec.loader is None:
+                raise ImportError(f"Could not load {detector_path}")
+            detector = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(detector)
+            # Remove our own point-label overlay from the image sent for analysis.
+            # Otherwise the vision model can mistake existing labels for map content.
+            _clear_map_labels()
+            try:
+                image_base64, width, height = detector.capture_screen_png_base64()
+            finally:
+                _refresh_labels()
+            prompt = (
+                "Analyse this Company of Heroes 3 tactical-map screenshot. "
+                "Return ONLY a JSON object with this exact shape: "
+                '{"blueBase":{"x":0.0,"y":0.0},"points":['
+                '{"symbol":"fuel_can|munition_bullets|manpower_circle_dot|victory_star",'
+                '"x":0.0,"y":0.0}]} . '
+                "Coordinates must be normalised to the ENTIRE supplied image: "
+                "x and y between 0 and 1, measured from the top-left. "
+                "Identify EVERY visible strategic resource point and victory "
+                "point, including points near the edge of the playable map. "
+                "The +number beside a resource is its income per game turn, NOT "
+                "the resource type. Values such as +4 and +8 are valid yields; "
+                "the same resource type may have different yields on different "
+                "maps. Never use the yield number to classify a point. "
+                "Classify each point ONLY by its visible symbol and return the "
+                "symbol field, not a guessed category. Use fuel_can for the "
+                "jerry-can, munition_bullets for the small cluster of bullets, "
+                "manpower_circle_dot for the circle-with-a-dot, and victory_star "
+                "for the distinct five-point star. Each physical icon must appear "
+                "exactly once in the output, with exactly one symbol. Never report "
+                "the same location under two different symbols. Do not infer a "
+                "symbol from nearby income text, position, colour, or territory. "
+                "Do not treat plain hollow circles, unit-position decorators, "
+                "territory boundaries, buildings, resource amount text, or "
+                "decorative map symbols as points. For each point, put x and y "
+                "at the centre of its actual icon, not the nearby +number text. "
+                "If a symbol is partly obscured, include it only if its category "
+                "is still recognisable. Do not invent points or omit clearly "
+                "recognisable ones. "
+                "blueBase must be the approximate centre of the blue player "
+                "territory. Do not include explanations or markdown."
+            )
+            response_text = actions.user.analyse_image_with_open_ai(
+                image_base64, prompt
+            )
+            result = json.loads(response_text)
+            base = result.get("blueBase")
+            if not isinstance(base, dict):
+                raise ValueError("AI response did not include blueBase coordinates")
+            base_x, base_y = float(base["x"]), float(base["y"])
+            if not (0 <= base_x <= 1 and 0 <= base_y <= 1):
+                raise ValueError("AI returned invalid blue-base coordinates")
+
+            grouped = {category: [] for category in CATEGORIES}
+            symbol_categories = {
+                "fuel_can": "fuel",
+                "munition_bullets": "munitions",
+                "manpower_circle_dot": "manpower",
+                "victory_star": "victory",
+            }
+            legacy_categories = {
+                "fuel": "fuel",
+                "munitions": "munitions",
+                "manpower": "manpower",
+                "victory": "victory",
+            }
+            for item in result.get("points", []):
+                symbol = str(item.get("symbol", "")).lower().strip()
+                category = symbol_categories.get(symbol)
+                if category is None:
+                    # Keep older model responses readable while requiring
+                    # explicit symbols in the current prompt.
+                    category = legacy_categories.get(
+                        str(item.get("category", "")).lower().strip()
+                    )
+                if category not in grouped:
+                    continue
+                x, y = float(item["x"]), float(item["y"])
+                if not (0 <= x <= 1 and 0 <= y <= 1):
+                    continue
+                grouped[category].append((x, y))
+
+            # A resource icon cannot occupy the same physical location as a
+            # victory star. Suppress close resource duplicates of detected
+            # stars; this also guards against the occasional star being
+            # mistaken for a nearby resource marker by the vision model.
+            victory_locations = grouped["victory"]
+            for category in ("fuel", "munitions", "manpower"):
+                grouped[category] = [
+                    point for point in grouped[category]
+                    if not any(
+                        (point[0] - star[0]) ** 2 + (point[1] - star[1]) ** 2
+                        < 0.012 ** 2
+                        for star in victory_locations
+                    )
+                ]
+
+            prefixes = CATEGORY_PREFIX
+            saved_points = {category: [] for category in CATEGORIES}
+            for category in CATEGORIES:
+                ordered = sorted(
+                    grouped[category],
+                    key=lambda point: (
+                        (point[0] - base_x) ** 2 + (point[1] - base_y) ** 2
+                    )
+                )
+                for number, (x, y) in enumerate(ordered, 1):
+                    point_id = f"{prefixes[category]}{number}"
+                    saved_points[category].append({
+                        "id": point_id,
+                        "spoken": [
+                            _normalize_spoken_phrase(f"{category} {number}", point_id),
+                            _normalize_spoken_phrase(
+                                f"{ {'munitions': 'mike', 'fuel': 'fox', 'manpower': 'pitt', 'victory': 'victor'}[category]} {number}",
+                                point_id,
+                            ),
+                        ],
+                        "x": round(x, 6),
+                        "y": round(y, 6),
+                    })
+
+            data = {
+                "mapName": map_name.strip(),
+                "gameMode": "victoryPoint",
+                "tacticalMapBounds": {
+                    "left": 0, "top": 0, "right": width, "bottom": height,
+                },
+                "points": saved_points,
+            }
+            _validate_map(data)
+            with path.open("w", encoding="utf-8") as file:
+                json.dump(data, file, indent=2, ensure_ascii=False)
+                file.write("\n")
+
+            _current_map = data["mapName"]
+            _current_path = path
+            _current_data = data
+            _update_talon_lists()
+            _refresh_labels()
+            count = sum(len(items) for items in saved_points.values())
+            actions.app.notify(
+                f"AI map analysis saved: {map_name.strip()} ({count} points). "
+                "Review the markers before using voice targeting."
+            )
+            print(
+                f"[COH3 AI map analysis] saved {count} points for "
+                f"{map_name.strip()} using gpt-5.4-mini"
+            )
+        except Exception as error:
+            message = f"COH3 AI map analysis failed: {type(error).__name__}: {error}"
+            actions.app.notify(message)
+            raise RuntimeError(message) from error
+
     def coh3_refresh_map_labels():
         """Refresh the labels for the currently loaded COH3 map."""
         _refresh_labels()
@@ -389,40 +873,20 @@ class Actions:
         actions.app.notify("COH3 overlay dismissed")
 
     def coh3_hide_command_overlay():
-        """Hide the Heroes Three commands overlay."""
-        gui_heroes_commands.hide()
+        """Hide the edge-annotated Heroes Three command cheat sheet."""
+        global _command_annotations_visible
+        _command_annotations_visible = False
+        _refresh_labels()
 
     def coh3_show_command_overlay():
-        """Show the Heroes Three commands overlay without stealing focus."""
-        if gui_heroes_commands.showing:
-            gui_heroes_commands.hide()
-        gui_heroes_commands.show()
+        """Show the edge-annotated command cheat sheet without stealing focus."""
+        global _command_annotations_visible
+        _command_annotations_visible = True
+        _refresh_labels()
 
 
-@imgui.open(y=0, x=0)
-def gui_heroes_commands(gui: imgui.GUI):
-    gui.text("Heroes Three commands")
-    gui.line()
-    for line in [
-        "load heroes three map <map>",
-        "map capture [<map>]",
-        "map corner left / top left",
-        "map corner right / bottom right",
-        "record map point <category> spoken as <name>",
-        "capture <point> [with group <n>]",
-        "capture <point> and dismiss [with group <n>]",
-        "capture all <category> [with group <n>]",
-        "refresh map labels",
-        "dismiss overlay / dismiss markers",
-        "create annihilation map <name>",
-        "create victory point map <name>",
-        "show heroes three commands / hide heroes three commands",
-    ]:
-        gui.text(line)
-
-    gui.spacer()
-    if gui.button("Close"):
-        actions.user.coh3_hide_command_overlay()
+# The command cheat sheet is drawn directly onto the screen canvas around
+# the tactical-map edges; no blocking ImGui window is opened.
 
 
 # Populate the map-name list as soon as this module loads.

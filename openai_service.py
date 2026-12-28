@@ -36,3 +36,58 @@ class Actions:
         else:
             return "No choices available"  # Example default value
     
+
+
+    def analyse_image_with_open_ai(image_base64: str, prompt: str) -> str:
+        """Analyse a PNG image with the configured OpenAI vision model."""
+        if not API_KEY:
+            raise RuntimeError("OPENAI_API_KEY is not configured")
+        if not image_base64:
+            raise ValueError("An image is required")
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {API_KEY}"
+        }
+        data = {
+            "model": "gpt-5.4-mini",
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a precise visual-analysis assistant. "
+                        "Follow the requested output schema exactly. "
+                        "Never invent objects or coordinates."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {
+                            "type": "image_url",
+                            "image_url": {
+                                "url": f"data:image/png;base64,{image_base64}",
+                                "detail": "high"
+                            }
+                        }
+                    ]
+                }
+            ],
+            "max_completion_tokens": 1800,
+            "response_format": {"type": "json_object"}
+        }
+        response = requests.post(
+            "https://api.openai.com/v1/chat/completions",
+            headers=headers,
+            json=data,
+            timeout=120
+        )
+        response.raise_for_status()
+        response_json = response.json()
+        choices = response_json.get("choices", [])
+        if not choices:
+            raise RuntimeError(f"OpenAI returned no choices: {response_json}")
+        content = choices[0].get("message", {}).get("content")
+        if not content:
+            raise RuntimeError(f"OpenAI returned an empty response: {response_json}")
+        return content.strip()

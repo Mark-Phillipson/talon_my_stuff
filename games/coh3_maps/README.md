@@ -19,7 +19,7 @@ Each map has its own JSON file in this folder. The Python helper
    - **record map point fuel spoken as fox one**
    - **record map point manpower spoken as papa one**
    - **record map point victory spoken as victory one**
-6. To use an existing profile, say **load COH3 map** followed by its map name.
+6. To use an existing profile, say **load map** followed by its map name.
 
 The phrase in `spoken` is the phrase Talon should recognise for that point.
 It is deliberately separate from the stable ID (`M1`, `F1`, `P1`, `V1`).
@@ -44,3 +44,35 @@ captures points using the current mouse position, exposes the configured point
 phrases to Talon's dynamic list system, and displays point IDs as HUD labels.
 The queued-order command that consumes one or more point phrases is a separate
 next step; the existing COH3 commands are left unchanged.
+
+
+## Automatic map analysis
+
+For a new map, open its tactical map and say **analyse current map** followed
+by a map name, for example **analyse current map Crossroads**.
+
+This performs a one-time image analysis of the visible map. It identifies
+resource points from their icons, not from the nearby income text:
+
+- **Fuel:** jerry-can icon.
+- **Munitions:** cluster-of-bullets icon.
+- **Manpower:** circle-with-a-dot icon.
+- **Victory:** five-point star.
+
+The displayed +number is the resource's income per game turn. It is not a
+resource-type identifier: +4 and +8 are valid yields, and yields can vary
+between maps. The analysis prompt explicitly ignores the number when
+classifying a point.
+
+The result is saved as a map-specific JSON file in this folder. The image
+analysis is therefore needed when creating or correcting a map profile, not
+each time you play. For later games, say **load heroes three map** followed
+by the map name.
+
+Review the generated labels before using voice-command targeting. The
+experimental **auto detect resource points** command is an OCR-only fallback;
+it no longer assumes that +8 means fuel, +10 means munitions, or +16 means
+manpower. OCR can locate income text but cannot reliably determine the
+resource category from the yield alone.
+
+The existing manual map commands remain available.

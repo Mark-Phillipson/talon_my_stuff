@@ -660,9 +660,9 @@ get ground:
     sleep(30ms)
     key(shift:down)
 dismiss:
-    user.coh3_dismiss_overlay()
     key(shift:up)
     key(m)
+    user.coh3_dismiss_overlay()
 confirm:
     mouse_move(1356, 772)
     sleep(0.05)
@@ -670,7 +670,8 @@ confirm:
 tactical: key(m)
 
 # Map point tracking
-load heroes three map {user.coh3_map}: user.coh3_load_map(coh3_map)
+load map {user.coh3_map}: user.coh3_load_map(coh3_map)
+load map: user.coh3_load_map("crossroads")
 map corner left: user.coh3_set_map_corner("topLeft")
 map corner top left: user.coh3_set_map_corner("topLeft")
 map corner right: user.coh3_set_map_corner("bottomRight")
@@ -678,11 +679,16 @@ map corner bottom right: user.coh3_set_map_corner("bottomRight")
 #example: record map point munitions spoken as mike one
 record [map] point {user.coh3_category} [spoken] as <user.text>:
     user.coh3_record_point(coh3_category, text)
+move map point {user.coh3_point}: user.coh3_move_map_point(coh3_point)
+delete (map | mac) point <user.text>:
+    user.coh3_delete_map_point_from_spoken(text)
+auto detect resource points: user.coh3_auto_detect_map_points()
+analyse current map <user.text>: user.coh3_analyse_map_with_ai(text)
 refresh map labels: user.coh3_refresh_map_labels()
 create annihilation map <user.text>: user.coh3_create_map(text, "annihilation")
 create victory point map <user.text>: user.coh3_create_map(text, "victoryPoint")
-show heroes three commands: user.coh3_show_command_overlay()
-hide heroes three commands: user.coh3_hide_command_overlay()
+show commands: user.coh3_show_command_overlay()
+hide commands: user.coh3_hide_command_overlay()
 map capture:
     user.coh3_load_map("crossroads")
     key(m)
@@ -693,11 +699,18 @@ map capture {user.coh3_map}:
     key(m)
     user.coh3_show_command_overlay()
 #example capture fuel one with  group one
-capture {user.coh3_point} [with] group <user.number_string>:
+capture {user.coh3_point}:
+    user.coh3_capture_point(coh3_point)
+capture {user.coh3_point} with group <user.number_string>:
     key(number_string)
     sleep(30ms)
     user.coh3_capture_point(coh3_point)
-capture {user.coh3_point} and dismiss [with] group <user.number_string>:
+capture {user.coh3_point} and dismiss:
+    user.coh3_capture_point(coh3_point)
+    user.coh3_dismiss_overlay()
+    sleep(30ms)
+    key(m)
+capture {user.coh3_point} and dismiss with group <user.number_string>:
     key(number_string)
     sleep(30ms)
     user.coh3_capture_point(coh3_point)
@@ -722,5 +735,57 @@ hide overlay:
     key(m)
 start game:
     mouse_move(1557, 923)
+    sleep(30ms)
+    mouse_click(0)
+battle group one: 
+    mouse_move(1640, 590)
+    sleep(30ms)
+    mouse_click(0)
+battle group two:
+    mouse_move(1641, 651)
+    sleep(30ms)
+    mouse_click(0)
+battle group three:
+    mouse_move(1641, 651)
+    sleep(30ms)
+    mouse_click(0)
+pick one:
+    mouse_move(1195, 435)
+    sleep(30ms)
+    mouse_click(0)
+pick two:
+    mouse_move(1310, 440)
+    sleep(30ms)
+    mouse_click(0)
+pick three:
+    mouse_move(1469, 440)
+    sleep(30ms)
+    mouse_click(0)
+pick four:
+    mouse_move(1254, 557)
+    sleep(30ms)
+    mouse_click(0)
+pick five:
+    mouse_move(1410, 562)
+    sleep(30ms)
+    mouse_click(0)
+pick six:
+    mouse_move(1524, 564)
+    sleep(30ms)
+    mouse_click(0)
+pick seven:
+    mouse_move(1196, 690)
+    sleep(30ms)
+    mouse_click(0)
+pick eight:
+    mouse_move(1310, 688)
+    sleep(30ms)
+    mouse_click(0)
+pick nine:
+    mouse_move(1409, 684)
+    sleep(30ms)
+    mouse_click(0)
+pick ten:
+    mouse_move(1524, 690)
     sleep(30ms)
     mouse_click(0)
