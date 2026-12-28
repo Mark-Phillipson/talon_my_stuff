@@ -353,6 +353,9 @@ class Actions:
         _current_data = data
         _update_talon_lists()
         _refresh_labels()
+        # Show the command cheat sheet whenever a saved map is loaded, so
+        # the point-editing commands are immediately available as a reminder.
+        gui_heroes_commands.show()
         actions.app.notify(f"COH3 map loaded: {_current_map}")
 
     def coh3_set_map_corner(corner: str):
