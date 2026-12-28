@@ -65,12 +65,12 @@ def _normalize_spoken_phrase(spoken: str, point_id: str = ""):
     if not phrase:
         raise ValueError(f"Spoken phrase for {point_id or 'point'} is required")
     phrase = phrase.replace("_", " ")
-    if re.fullmatch(r"[a-z]+\\d+", phrase):
+    if re.fullmatch(r"[a-z]+\d+", phrase):
         prefix, suffix = re.match(r"([a-z]+)(\\d+)", phrase).groups()
         return f"{prefix} {_number_to_words(suffix)}"
     # Talon's dynamic lists expect spoken number words, not digit tokens.
     # Convert numbers anywhere in a phrase, e.g. "munitions 1" -> "munitions one".
-    phrase = re.sub(r"\\d+", lambda match: _number_to_words(match.group()), phrase)
+    phrase = re.sub(r"\d+", lambda match: _number_to_words(match.group()), phrase)
     return phrase
 
 
@@ -742,13 +742,16 @@ def gui_heroes_commands(gui: imgui.GUI):
         "map capture [<map>]",
         "map corner left / top left",
         "map corner right / bottom right",
-        "record map point <category> spoken as <name>",
+        "analyse current map <name> (use default unrotated map view)",
+        "load heroes three map <map>",
+        "record map point <category> spoken as <name> (pointer over the icon)",
+        "move map point <point> (pointer over the corrected location)",
+        "delete map point <point>",
         "capture <point> [with group <n>]",
         "capture <point> and dismiss [with group <n>]",
         "capture all <category> [with group <n>]",
-        "auto detect resource points",
-        "analyse current map <name>",
         "refresh map labels",
+        "auto detect resource points",
         "dismiss overlay / dismiss markers",
         "create annihilation map <name>",
         "create victory point map <name>",
