@@ -114,9 +114,12 @@ def _validate_map(data):
 
 
 def _save_current():
-    if _current_path is None or _current_data is None:
+    if _current_data is None:
         raise ValueError("Load or create a map first")
     _validate_map(_current_data)
+    if _current_path is None:
+        # Session-only automatic detection is intentionally not persisted.
+        return
     with _current_path.open("w", encoding="utf-8") as file:
         json.dump(_current_data, file, indent=2, ensure_ascii=False)
         file.write("\n")
