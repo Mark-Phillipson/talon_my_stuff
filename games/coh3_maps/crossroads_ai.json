@@ -88,7 +88,8 @@
         "spoken": [
           "f one",
           "foxtrot one",
-          "fuel one"
+          "fuel one",
+          "fox one"
         ],
         "x": 0.517857,
         "y": 0.589524
@@ -98,7 +99,8 @@
         "spoken": [
           "f two",
           "foxtrot two",
-          "fuel two"
+          "fuel two",
+          "fox two"
         ],
         "x": 0.59881,
         "y": 0.666667
@@ -108,7 +110,8 @@
         "spoken": [
           "three",
           "foxtrot three",
-          "fuel three"
+          "fuel three",
+          "fox three"
         ],
         "x": 0.385714,
         "y": 0.482857
@@ -118,7 +121,8 @@
         "spoken": [
           "seven",
           "foxtrot four",
-          "fuel four"
+          "fuel four",
+          "fox four"
         ],
         "x": 0.625595,
         "y": 0.505714
@@ -129,7 +133,8 @@
         "id": "P1",
         "spoken": [
           "manpower one",
-          "papa one"
+          "papa one",
+          "pitt one"
         ],
         "x": 0.478571,
         "y": 0.630476
@@ -138,7 +143,8 @@
         "id": "P2",
         "spoken": [
           "manpower two",
-          "papa two"
+          "papa two",
+          "pitt two"
         ],
         "x": 0.428,
         "y": 0.454
@@ -147,7 +153,8 @@
         "id": "P3",
         "spoken": [
           "manpower three",
-          "papa three"
+          "papa three",
+          "pitt three"
         ],
         "x": 0.578571,
         "y": 0.544762
@@ -156,7 +163,8 @@
         "id": "P4",
         "spoken": [
           "manpower four",
-          "papa four"
+          "papa four",
+          "pitt four"
         ],
         "x": 0.518,
         "y": 0.373
