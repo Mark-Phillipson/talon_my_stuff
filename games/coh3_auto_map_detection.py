@@ -272,6 +272,7 @@ def detect_resource_points(value_categories=None, min_confidence=0):
         })
 
     victory_points = _detect_victory_stars(image, base)
+    print(f"[COH3 map vision] detected {len(victory_points)} victory-point star(s)")
     if not candidates and not victory_points:
         recognised = ", ".join(repr(word["text"]) for word in words[:80])
         raise ValueError(
