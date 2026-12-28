@@ -671,6 +671,7 @@ tactical: key(m)
 
 # Map point tracking
 load map {user.coh3_map}: user.coh3_load_map(coh3_map)
+load map: user.coh3_load_map("crossroads")
 map corner left: user.coh3_set_map_corner("topLeft")
 map corner top left: user.coh3_set_map_corner("topLeft")
 map corner right: user.coh3_set_map_corner("bottomRight")
@@ -680,7 +681,6 @@ record [map] point {user.coh3_category} [spoken] as <user.text>:
     user.coh3_record_point(coh3_category, text)
 move map point {user.coh3_point}: user.coh3_move_map_point(coh3_point)
 delete (map | mac) point <user.text>:
-    print("Delete map point requested: " + text)
     user.coh3_delete_map_point_from_spoken(text)
 auto detect resource points: user.coh3_auto_detect_map_points()
 analyse current map <user.text>: user.coh3_analyse_map_with_ai(text)
