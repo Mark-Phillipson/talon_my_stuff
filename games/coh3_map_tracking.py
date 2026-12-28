@@ -75,6 +75,22 @@ def _normalize_spoken_phrase(spoken: str, point_id: str = ""):
     return phrase
 
 
+def _normalize_spoken_phrases(spoken, point_id: str = ""):
+    """Return a de-duplicated list of accepted spoken variants."""
+    if isinstance(spoken, str):
+        spoken = [spoken]
+    if not isinstance(spoken, list) or not spoken:
+        raise ValueError(
+            f"Spoken phrases for {point_id or 'point'} must be a non-empty array"
+        )
+    phrases = []
+    for phrase in spoken:
+        normalized = _normalize_spoken_phrase(phrase, point_id)
+        if normalized not in phrases:
+            phrases.append(normalized)
+    return phrases
+
+
 def _map_files():
     MAP_DIR.mkdir(parents=True, exist_ok=True)
     return sorted(MAP_DIR.glob("*.json"))
@@ -106,7 +122,11 @@ def _validate_map(data):
                 raise ValueError(f"Each {category} point must be an object")
             if not point.get("id") or not point.get("spoken"):
                 raise ValueError(f"Each {category} point requires id and spoken")
-            point["spoken"] = _normalize_spoken_phrase(point["spoken"], point.get("id"))
+            # Older profiles used a single string; transparently migrate it
+            # in memory to the current array-based representation.
+            point["spoken"] = _normalize_spoken_phrases(
+                point["spoken"], point.get("id")
+            )
             if not isinstance(point.get("x"), (int, float)) or not 0 <= point["x"] <= 1:
                 raise ValueError(f"{point['id']} x must be between 0 and 1")
             if not isinstance(point.get("y"), (int, float)) or not 0 <= point["y"] <= 1:
@@ -339,7 +359,15 @@ def _update_talon_lists():
     for point in _point_entries():
         # Accept both the configured custom phrase and the point's stable ID.
         # Talon list entries use spoken number words (for example, "mike three").
-        points[point["spoken"]] = point["id"]
+        for phrase in point["spoken"]:
+            existing = points.get(phrase)
+            if existing is not None and existing != point["id"]:
+                print(
+                    f"[COH3] Spoken phrase '{phrase}' is shared by "
+                    f"{existing} and {point['id']}; keeping the first match"
+                )
+                continue
+            points[phrase] = point["id"]
         point_id_match = re.fullmatch(r"([A-Z])(\d+)", point["id"])
         if point_id_match:
             letter, number = point_id_match.groups()
@@ -461,7 +489,9 @@ class Actions:
         if category == "victory" and _current_data["gameMode"] == "annihilation":
             raise ValueError("Annihilation maps do not have victory points")
         spoken = _normalize_spoken_phrase(spoken, "captured point")
-        if any(point["spoken"].lower() == spoken for point in _point_entries()):
+        if any(
+            spoken in point["spoken"] for point in _point_entries()
+        ):
             raise ValueError(f"That spoken phrase is already in use: {spoken}")
         bounds = _current_data.get("tacticalMapBounds")
         if not bounds or not all(key in bounds for key in ("left", "top", "right", "bottom")):
@@ -493,7 +523,7 @@ class Actions:
         point_id = f"{prefix}{max(numbers, default=0) + 1}"
         entries.append({
             "id": point_id,
-            "spoken": spoken,
+            "spoken": [spoken],
             "x": round(normalized_x, 6),
             "y": round(normalized_y, 6),
         })
@@ -543,7 +573,7 @@ class Actions:
 
         matches = set()
         for point in _point_entries():
-            if phrase == _normalize_spoken_phrase(point["spoken"]):
+            if phrase in _normalize_spoken_phrases(point["spoken"], point["id"]):
                 matches.add(point["id"])
                 continue
 
@@ -780,9 +810,9 @@ class Actions:
                     point_id = f"{prefixes[category]}{number}"
                     saved_points[category].append({
                         "id": point_id,
-                        "spoken": _normalize_spoken_phrase(
-                            f"{category} {number}", point_id
-                        ),
+                        "spoken": [
+                            _normalize_spoken_phrase(f"{category} {number}", point_id)
+                        ],
                         "x": round(x, 6),
                         "y": round(y, 6),
                     })
