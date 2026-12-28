@@ -22,12 +22,6 @@
         "y": 0.759
       },
       {
-        "id": "M3",
-        "spoken": "munitions three",
-        "x": 0.383,
-        "y": 0.523
-      },
-      {
         "id": "M4",
         "spoken": "munitions four",
         "x": 0.555,
@@ -44,12 +38,6 @@
         "spoken": "munitions six",
         "x": 0.484,
         "y": 0.437
-      },
-      {
-        "id": "M7",
-        "spoken": "munitions seven",
-        "x": 0.639,
-        "y": 0.532
       },
       {
         "id": "M8",
@@ -82,6 +70,18 @@
         "spoken": "f two",
         "x": 0.597619,
         "y": 0.664762
+      },
+      {
+        "id": "F3",
+        "spoken": "three",
+        "x": 0.38631,
+        "y": 0.482857
+      },
+      {
+        "id": "F4",
+        "spoken": "seven",
+        "x": 0.624405,
+        "y": 0.510476
       }
     ],
     "manpower": [
