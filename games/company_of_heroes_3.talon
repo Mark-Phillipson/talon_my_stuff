@@ -678,6 +678,7 @@ map corner bottom right: user.coh3_set_map_corner("bottomRight")
 #example: record map point munitions spoken as mike one
 record [map] point {user.coh3_category} [spoken] as <user.text>:
     user.coh3_record_point(coh3_category, text)
+auto detect resource points: user.coh3_auto_detect_map_points()
 refresh map labels: user.coh3_refresh_map_labels()
 create annihilation map <user.text>: user.coh3_create_map(text, "annihilation")
 create victory point map <user.text>: user.coh3_create_map(text, "victoryPoint")
