@@ -21,13 +21,15 @@ CATEGORY_PREFIX = {"munitions": "M", "fuel": "F", "manpower": "P"}
 
 def _create_reader():
     """Load the screen-ocr package bundled with the user's talon-gaze-ocr."""
-    user_dir = Path(__file__).parents[1]
+    # This module lives under user/mystuff/talon_my_stuff/games; the OCR
+    # repository is a sibling of mystuff under Talon's user directory.
+    user_dir = Path(__file__).resolve().parents[3]
     gaze_ocr_dir = user_dir / "talon-gaze-ocr"
     package_dir = gaze_ocr_dir / ".subtrees" / "screen-ocr"
     rapidfuzz_dir = gaze_ocr_dir / ".subtrees" / "rapidfuzz" / "src"
     if not package_dir.is_dir():
         raise RuntimeError(
-            "Could not find talon-gaze-ocr/.subtrees/screen-ocr beside the games folder."
+            f"Could not find the existing screen-ocr package at {package_dir}."
         )
 
     for package_path in (str(rapidfuzz_dir), str(package_dir)):
