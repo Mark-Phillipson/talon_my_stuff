@@ -670,7 +670,7 @@ confirm:
 tactical: key(m)
 
 # Map point tracking
-load heroes three map {user.coh3_map}: user.coh3_load_map(coh3_map)
+load map {user.coh3_map}: user.coh3_load_map(coh3_map)
 map corner left: user.coh3_set_map_corner("topLeft")
 map corner top left: user.coh3_set_map_corner("topLeft")
 map corner right: user.coh3_set_map_corner("bottomRight")
@@ -687,8 +687,8 @@ analyse current map <user.text>: user.coh3_analyse_map_with_ai(text)
 refresh map labels: user.coh3_refresh_map_labels()
 create annihilation map <user.text>: user.coh3_create_map(text, "annihilation")
 create victory point map <user.text>: user.coh3_create_map(text, "victoryPoint")
-show heroes three commands: user.coh3_show_command_overlay()
-hide heroes three commands: user.coh3_hide_command_overlay()
+show commands: user.coh3_show_command_overlay()
+hide commands: user.coh3_hide_command_overlay()
 map capture:
     user.coh3_load_map("crossroads")
     key(m)
