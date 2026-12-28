@@ -8,8 +8,6 @@ import re
 import tempfile
 from pathlib import Path
 
-from games.coh3_auto_map_detection import capture_tactical_map, detect_resource_points
-
 from talon import Context, Module, actions, imgui, ui
 from talon.canvas import Canvas
 from talon.types import Rect
@@ -386,6 +384,21 @@ class Actions:
     def coh3_auto_detect_map_points():
         """Detect resource points on the current tactical map for this session."""
         global _current_map, _current_path, _current_data
+        # Load the experimental detector only when requested. A missing optional
+        # image dependency must not prevent Talon registering the other actions.
+        try:
+            from games.coh3_auto_map_detection import (
+                capture_tactical_map,
+                detect_resource_points,
+            )
+        except Exception as error:
+            message = (
+                "COH3 automatic detection could not load its detector: "
+                f"{type(error).__name__}: {error}"
+            )
+            actions.app.notify(message)
+            raise RuntimeError(message) from error
+
         temporary_path = None
         try:
             with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as temporary_file:
