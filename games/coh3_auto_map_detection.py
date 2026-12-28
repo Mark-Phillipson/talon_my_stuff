@@ -141,7 +141,7 @@ def detect_resource_points(value_categories=None, min_confidence=0):
     # unrelated HUD/warning text while retaining native Talon image handling.
     search_bounds = _resource_search_bounds(image)
     contents = reader.read_image(
-        image.crop(search_bounds),
+        image,
         bounding_box=search_bounds,
     )
     print(f"[COH3 map OCR] search region: {search_bounds}; resize factor: 1 (native)")
