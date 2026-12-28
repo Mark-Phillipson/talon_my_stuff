@@ -386,4 +386,4 @@ def capture_screen_png_base64():
     encoded = image.encode()
     if encoded is None:
         raise RuntimeError("Could not encode the screen capture as PNG")
-    return base64.b64encode(bytes(encoded)).decode("ascii"), image.width, image.height
+    return base64.b64encode(encoded.data()).decode("ascii"), image.width, image.height
