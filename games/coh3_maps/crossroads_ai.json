@@ -1,0 +1,134 @@
+{
+  "mapName": "crossroads AI",
+  "gameMode": "victoryPoint",
+  "tacticalMapBounds": {
+    "left": 0,
+    "top": 0,
+    "right": 1680,
+    "bottom": 1050
+  },
+  "points": {
+    "munitions": [
+      {
+        "id": "M1",
+        "spoken": "munitions 1",
+        "x": 0.517,
+        "y": 0.629
+      },
+      {
+        "id": "M2",
+        "spoken": "munitions 2",
+        "x": 0.669,
+        "y": 0.457
+      },
+      {
+        "id": "M3",
+        "spoken": "munitions 3",
+        "x": 0.349,
+        "y": 0.587
+      },
+      {
+        "id": "M4",
+        "spoken": "munitions 4",
+        "x": 0.335,
+        "y": 0.499
+      }
+    ],
+    "fuel": [
+      {
+        "id": "F1",
+        "spoken": "fuel 1",
+        "x": 0.597,
+        "y": 0.562
+      },
+      {
+        "id": "F2",
+        "spoken": "fuel 2",
+        "x": 0.487,
+        "y": 0.543
+      },
+      {
+        "id": "F3",
+        "spoken": "fuel 3",
+        "x": 0.632,
+        "y": 0.506
+      },
+      {
+        "id": "F4",
+        "spoken": "fuel 4",
+        "x": 0.38,
+        "y": 0.681
+      },
+      {
+        "id": "F5",
+        "spoken": "fuel 5",
+        "x": 0.451,
+        "y": 0.556
+      },
+      {
+        "id": "F6",
+        "spoken": "fuel 6",
+        "x": 0.374,
+        "y": 0.5
+      },
+      {
+        "id": "F7",
+        "spoken": "fuel 7",
+        "x": 0.623,
+        "y": 0.388
+      },
+      {
+        "id": "F8",
+        "spoken": "fuel 8",
+        "x": 0.54,
+        "y": 0.319
+      }
+    ],
+    "manpower": [
+      {
+        "id": "P1",
+        "spoken": "manpower 1",
+        "x": 0.586,
+        "y": 0.577
+      },
+      {
+        "id": "P2",
+        "spoken": "manpower 2",
+        "x": 0.463,
+        "y": 0.639
+      },
+      {
+        "id": "P3",
+        "spoken": "manpower 3",
+        "x": 0.425,
+        "y": 0.482
+      },
+      {
+        "id": "P4",
+        "spoken": "manpower 4",
+        "x": 0.542,
+        "y": 0.4
+      }
+    ],
+    "victory": [
+      {
+        "id": "V1",
+        "spoken": "victory 1",
+        "x": 0.5,
+        "y": 0.527
+      },
+      {
+        "id": "V2",
+        "spoken": "victory 2",
+        "x": 0.406,
+        "y": 0.615
+      },
+      {
+        "id": "V3",
+        "spoken": "victory 3",
+        "x": 0.62,
+        "y": 0.455
+      }
+    ]
+  }
+}
