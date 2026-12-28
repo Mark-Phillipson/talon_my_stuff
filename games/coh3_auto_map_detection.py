@@ -372,3 +372,17 @@ def detect_resource_points(value_categories=None, min_confidence=0):
             "Review the detected points before enabling voice-command targeting.",
         ],
     }
+
+
+def capture_screen_png_base64():
+    """Capture the primary screen using the existing screen-ocr reader."""
+    import base64
+    import skia
+
+    reader = _create_reader()
+    contents = reader.read_screen()
+    image = contents.screenshot
+    encoded = image.encodeToData(skia.EncodedImageFormat.kPNG)
+    if encoded is None:
+        raise RuntimeError("Could not encode the screen capture as PNG")
+    return base64.b64encode(bytes(encoded)).decode("ascii"), image.width, image.height
