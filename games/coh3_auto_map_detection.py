@@ -43,7 +43,7 @@ def _create_reader():
         ) from error
 
     try:
-        return screen_ocr.Reader.create_reader(backend="talon", resize_factor=3)
+        return screen_ocr.Reader.create_reader(backend="talon")
     except Exception as error:
         raise RuntimeError(
             f"Talon's native OCR backend is unavailable: {error}"
