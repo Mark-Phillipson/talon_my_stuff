@@ -46,7 +46,7 @@ def _ocr_words(image_path, tesseract=None):
         encoding="utf-8",
         errors="replace",
     )
-    rows = csv.DictReader(io.StringIO(result.stdout), delimiter="\\t")
+    rows = csv.DictReader(io.StringIO(result.stdout), delimiter="\t")
     words = []
     for row in rows:
         text = (row.get("text") or "").strip()
@@ -72,7 +72,7 @@ def _ocr_words(image_path, tesseract=None):
 def _normalise_resource_value(text):
     value = text.replace(" ", "").replace("O", "0").replace("o", "0")
     value = value.replace("I", "1").replace("l", "1")
-    if re.fullmatch(r"\\+\\d{1,2}", value):
+    if re.fullmatch(r"\+\d{1,2}", value):
         return value
     return None
 
@@ -95,6 +95,7 @@ def _resource_labels(words):
             combined["confidence"] = min(word["confidence"], following["confidence"])
             combined["width"] = following["left"] + following["width"] - word["left"]
             yield combined, "+" + digits
+
 
 def _blue_territory_centroid(image):
     """Return the centre of the blue player-territory tint, or None."""
