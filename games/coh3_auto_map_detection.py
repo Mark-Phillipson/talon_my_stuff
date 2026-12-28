@@ -151,12 +151,16 @@ def _detect_victory_stars(image, base):
                         if mask[ny, nx] and not seen[ny, nx]:
                             seen[ny, nx] = True
                             stack.append((ny, nx))
-            if not 18 <= len(points) <= 260:
+            if not 34 <= len(points) <= 180:
                 continue
             ys = np.array([p[0] for p in points], dtype=float)
             xs = np.array([p[1] for p in points], dtype=float)
             bw, bh = xs.max() - xs.min() + 1, ys.max() - ys.min() + 1
-            if not 0.68 <= bw / max(1, bh) <= 1.42 or not 5 <= bw <= 24 or not 5 <= bh <= 24:
+            if not 0.78 <= bw / max(1, bh) <= 1.28 or not 7 <= bw <= 18 or not 7 <= bh <= 18:
+                continue
+            # Filled star glyphs occupy substantially more of their bounding
+            # box than the thin strokes of the viewport outline.
+            if len(points) / float(bw * bh) < 0.30:
                 continue
             cx, cy = xs.mean(), ys.mean()
             angles = (np.arctan2(ys - cy, xs - cx) + 2 * np.pi) % (2 * np.pi)
@@ -170,11 +174,15 @@ def _detect_victory_stars(image, base):
                 and outer[i] > outer[(i + 1) % 36] * 1.12
                 for i in range(36)
             )
-            if 4 <= peaks <= 7:
+            if peaks == 5:
                 found.append({
                     "x": (left + cx * 2) / width,
                     "y": (top + cy * 2) / height,
                 })
+    # Keep only stars well inside the map. The current-view rectangle can
+    # overlap the viewport edges, so its bright outline must not become a map
+    # point merely because a corner resembles a radial peak.
+    found = [p for p in found if 0.25 <= p["x"] <= 0.75 and 0.12 <= p["y"] <= 0.88]
     found.sort(key=lambda p: (p["x"] - base[0]) ** 2 + (p["y"] - base[1]) ** 2)
     return [{
         "id": f"V{i}", "spoken": f"victory point {i}", "category": "victory",
