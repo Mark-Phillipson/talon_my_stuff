@@ -121,6 +121,66 @@ def _resource_search_bounds(image):
     return (left, top, right, bottom)
 
 
+
+def _detect_victory_stars(image, base):
+    """Detect isolated five-point victory stars in the tactical-map viewport."""
+    pixels = np.asarray(image)
+    if pixels.ndim != 3 or pixels.shape[2] < 3:
+        return []
+    height, width = pixels.shape[:2]
+    left, top = int(width * 0.20), int(height * 0.08)
+    right, bottom = int(width * 0.80), int(height * 0.92)
+    rgb = pixels[top:bottom:2, left:right:2, :3].astype(np.int16)
+    mask = (rgb.min(axis=2) > 205) & ((rgb.max(axis=2) - rgb.min(axis=2)) < 48)
+    # Label 8-connected bright components without requiring OpenCV or Pillow.
+    seen = np.zeros(mask.shape, dtype=bool)
+    rows, cols = mask.shape
+    found = []
+    for y in range(rows):
+        for x in np.flatnonzero(mask[y]):
+            if seen[y, x]:
+                continue
+            stack = [(int(y), int(x))]
+            seen[y, x] = True
+            points = []
+            while stack:
+                cy, cx = stack.pop()
+                points.append((cy, cx))
+                for ny in range(max(0, cy - 1), min(rows, cy + 2)):
+                    for nx in range(max(0, cx - 1), min(cols, cx + 2)):
+                        if mask[ny, nx] and not seen[ny, nx]:
+                            seen[ny, nx] = True
+                            stack.append((ny, nx))
+            if not 18 <= len(points) <= 260:
+                continue
+            ys = np.array([p[0] for p in points], dtype=float)
+            xs = np.array([p[1] for p in points], dtype=float)
+            bw, bh = xs.max() - xs.min() + 1, ys.max() - ys.min() + 1
+            if not 0.68 <= bw / max(1, bh) <= 1.42 or not 5 <= bw <= 24 or not 5 <= bh <= 24:
+                continue
+            cx, cy = xs.mean(), ys.mean()
+            angles = (np.arctan2(ys - cy, xs - cx) + 2 * np.pi) % (2 * np.pi)
+            radii = np.hypot(xs - cx, ys - cy)
+            bins = np.minimum(35, (angles * 36 / (2 * np.pi)).astype(int))
+            outer = np.zeros(36)
+            for bin_id, radius in zip(bins, radii):
+                outer[bin_id] = max(outer[bin_id], radius)
+            peaks = sum(
+                outer[i] > outer[(i - 1) % 36] * 1.12
+                and outer[i] > outer[(i + 1) % 36] * 1.12
+                for i in range(36)
+            )
+            if 4 <= peaks <= 7:
+                found.append({
+                    "x": (left + cx * 2) / width,
+                    "y": (top + cy * 2) / height,
+                })
+    found.sort(key=lambda p: (p["x"] - base[0]) ** 2 + (p["y"] - base[1]) ** 2)
+    return [{
+        "id": f"V{i}", "spoken": f"victory point {i}", "category": "victory",
+        "x": round(p["x"], 6), "y": round(p["y"], 6), "confidence": 80.0,
+    } for i, p in enumerate(found, 1)]
+
 def _normalise_resource_value(text):
     value = text.replace(" ", "").replace("O", "0").replace("o", "0")
     value = value.replace("I", "1").replace("l", "1")
@@ -211,10 +271,11 @@ def detect_resource_points(value_categories=None, min_confidence=0):
             "confidence": word["confidence"],
         })
 
-    if not candidates:
+    victory_points = _detect_victory_stars(image, base)
+    if not candidates and not victory_points:
         recognised = ", ".join(repr(word["text"]) for word in words[:80])
         raise ValueError(
-            "No recognised resource labels were found. "
+            "No resource labels or victory-point stars were detected. "
             f"OCR saw {len(words)} words: {recognised or '<none>'}. "
             "See [COH3 map OCR] lines in the Talon log for positions."
         )
@@ -241,12 +302,13 @@ def detect_resource_points(value_categories=None, min_confidence=0):
                 "detectedValue": point["value"],
             })
 
+    detected.extend(victory_points)
+
     return {
         "imageSize": [image_width, image_height],
         "blueBase": [round(base[0], 6), round(base[1], 6)],
         "points": detected,
         "warnings": [
-            "Victory-point stars are not detected by this experimental pass.",
             "Resource categories currently use the values in the clean reference map.",
             "Talon native OCR does not provide per-word confidence scores.",
             "Review the detected points before enabling voice-command targeting.",
