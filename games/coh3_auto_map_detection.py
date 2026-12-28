@@ -150,7 +150,8 @@ def _detect_victory_stars(image, base):
             angle = -np.pi / 2 + index * np.pi / 5
             distance = radius if index % 2 == 0 else radius * 0.43
             vertices.append((distance * np.cos(angle), distance * np.sin(angle)))
-        yy, xx = np.mgrid[-radius:radius + 1, -radius:radius + 1]
+        extent = radius + 2
+        yy, xx = np.mgrid[-extent:extent + 1, -extent:extent + 1]
         inside = np.zeros(xx.shape, dtype=bool)
         # Ray-casting point-in-polygon test for the filled star silhouette.
         for index, (vx, vy) in enumerate(vertices):
@@ -161,19 +162,19 @@ def _detect_victory_stars(image, base):
             inside ^= crosses
         distance = np.hypot(xx, yy)
         ring = (distance >= radius + 1) & (distance <= radius + 2)
-        templates.append((radius, inside, ring, xx, yy))
+        templates.append((radius, extent, inside, ring))
 
     # A bright centre is a useful cheap first-stage filter. Keep the scan
     # bounded to the central map viewport rather than the surrounding HUD.
     candidate_y, candidate_x = np.nonzero(bright)
     candidates = []
     for cy, cx in zip(candidate_y, candidate_x):
-        if cy < 9 or cx < 9 or cy >= rows - 9 or cx >= cols - 9:
+        if cy < 10 or cx < 10 or cy >= rows - 10 or cx >= cols - 10:
             continue
         best = None
-        for radius, inside, ring, xx, yy in templates:
-            y0, y1 = cy - radius, cy + radius + 1
-            x0, x1 = cx - radius, cx + radius + 1
+        for radius, extent, inside, ring in templates:
+            y0, y1 = cy - extent, cy + extent + 1
+            x0, x1 = cx - extent, cx + extent + 1
             patch = grey[y0:y1, x0:x1]
             patch_bright = patch >= 185
             fill = float(patch_bright[inside].mean())
