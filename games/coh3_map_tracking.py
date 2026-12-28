@@ -515,7 +515,13 @@ class Actions:
                 raise ImportError(f"Could not load {detector_path}")
             detector = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(detector)
-            image_base64, width, height = detector.capture_screen_png_base64()
+            # Remove our own point-label overlay from the image sent for analysis.
+            # Otherwise the vision model can mistake existing labels for map content.
+            _clear_map_labels()
+            try:
+                image_base64, width, height = detector.capture_screen_png_base64()
+            finally:
+                _refresh_labels()
             prompt = (
                 "Analyse this Company of Heroes 3 tactical-map screenshot. "
                 "Return ONLY a JSON object with this exact shape: "
