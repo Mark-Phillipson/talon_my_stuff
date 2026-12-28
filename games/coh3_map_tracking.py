@@ -33,6 +33,7 @@ _current_map = None
 _current_path = None
 _current_data = None
 _map_label_canvas = None
+_command_annotations_visible = True
 
 
 def _slug(value):
@@ -148,6 +149,46 @@ def _clear_map_labels():
         _map_label_canvas = None
 
 
+def _paint_command_annotations(canvas, bounds):
+    """Draw a compact, non-blocking command cheat sheet around the map edges."""
+    if not _command_annotations_visible:
+        return
+
+    canvas.paint.typeface = "Segoe UI"
+    canvas.paint.textsize = 13
+    canvas.paint.style = canvas.paint.Style.FILL
+    padding = 7
+    line_height = 18
+    gap = 8
+    panels = [
+        (bounds["left"] + gap, bounds["top"] + gap, [
+            "MAP: load heroes three map <map>",
+            "RECORD: record map point <category> spoken as <name>",
+        ]),
+        (bounds["right"] - 500 - gap, bounds["top"] + gap, [
+            "MOVE: move map point <point> (pointer over new location)",
+            "DELETE: delete map point <point>",
+        ]),
+        (bounds["left"] + gap, bounds["bottom"] - (2 * line_height + 2 * padding) - gap, [
+            "CAPTURE: capture <point> [with group <n>]",
+            "ALL: capture all <category> [with group <n>]",
+        ]),
+        (bounds["right"] - 500 - gap, bounds["bottom"] - (2 * line_height + 2 * padding) - gap, [
+            "REFRESH: refresh map labels",
+            "HIDE: hide heroes three commands",
+        ]),
+    ]
+
+    for x, y, lines in panels:
+        width = max(canvas.paint.measure_text(line)[1].width for line in lines) + 2 * padding
+        height = len(lines) * line_height + 2 * padding
+        canvas.paint.color = "000000"
+        canvas.draw_rect(Rect(x, y, width, height))
+        canvas.paint.color = "FFFFFF"
+        for index, line in enumerate(lines):
+            canvas.draw_text(line, x + padding, y + padding + (index + 1) * line_height - 3)
+
+
 def _paint_map_labels(canvas):
     if not _current_data:
         return
@@ -159,6 +200,8 @@ def _paint_map_labels(canvas):
     height = bounds["bottom"] - top
     if width <= 0 or height <= 0:
         return
+
+    _paint_command_annotations(canvas, bounds)
 
     canvas.paint.typeface = "Segoe UI"
     canvas.paint.textsize = 18
@@ -355,7 +398,8 @@ class Actions:
         _refresh_labels()
         # Show the command cheat sheet whenever a saved map is loaded, so
         # the point-editing commands are immediately available as a reminder.
-        gui_heroes_commands.show()
+        _command_annotations_visible = True
+        _refresh_labels()
         actions.app.notify(f"COH3 map loaded: {_current_map}")
 
     def coh3_set_map_corner(corner: str):
@@ -726,44 +770,20 @@ class Actions:
         actions.app.notify("COH3 overlay dismissed")
 
     def coh3_hide_command_overlay():
-        """Hide the Heroes Three commands overlay."""
-        gui_heroes_commands.hide()
+        """Hide the edge-annotated Heroes Three command cheat sheet."""
+        global _command_annotations_visible
+        _command_annotations_visible = False
+        _refresh_labels()
 
     def coh3_show_command_overlay():
-        """Show the Heroes Three commands overlay without stealing focus."""
-        if gui_heroes_commands.showing:
-            gui_heroes_commands.hide()
-        gui_heroes_commands.show()
+        """Show the edge-annotated command cheat sheet without stealing focus."""
+        global _command_annotations_visible
+        _command_annotations_visible = True
+        _refresh_labels()
 
 
-@imgui.open(y=0, x=0)
-def gui_heroes_commands(gui: imgui.GUI):
-    gui.text("Heroes Three commands")
-    gui.line()
-    for line in [
-        "map capture [<map>]",
-        "map corner left / top left",
-        "map corner right / bottom right",
-        "analyse current map <name> (use default unrotated map view)",
-        "load heroes three map <map>",
-        "record map point <category> spoken as <name> (pointer over the icon)",
-        "move map point <point> (pointer over the corrected location)",
-        "delete map point <point>",
-        "capture <point> [with group <n>]",
-        "capture <point> and dismiss [with group <n>]",
-        "capture all <category> [with group <n>]",
-        "refresh map labels",
-        "auto detect resource points",
-        "dismiss overlay / dismiss markers",
-        "create annihilation map <name>",
-        "create victory point map <name>",
-        "show heroes three commands / hide heroes three commands",
-    ]:
-        gui.text(line)
-
-    gui.spacer()
-    if gui.button("Close"):
-        actions.user.coh3_hide_command_overlay()
+# The command cheat sheet is drawn directly onto the screen canvas around
+# the tactical-map edges; no blocking ImGui window is opened.
 
 
 # Populate the map-name list as soon as this module loads.
