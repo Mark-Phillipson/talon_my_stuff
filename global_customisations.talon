@@ -368,6 +368,3 @@ grab screen text:
     insert("pwsh -NoProfile -ExecutionPolicy Bypass -Command \"& (Join-Path $env:APPDATA 'Talon\\user\\ScreenToText.ps1')\"")
     sleep(300ms)
     key(enter)
-
-# Commit and push the temporary COH3 screenshot with a dictated commit message.
-commit latest changes <user.text>: user.git_commit_push_latest_changes(text)
