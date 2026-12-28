@@ -228,6 +228,19 @@ def _paint_map_labels(canvas):
     for point in points:
         x = round(left + point["x"] * width)
         y = round(top + point["y"] * height)
+
+        # Draw a crosshair at the exact stored coordinate used for capture.
+        # The label is deliberately offset; this marker is the true target.
+        canvas.paint.style = canvas.paint.Style.STROKE
+        canvas.paint.stroke_width = 2
+        canvas.paint.color = "000000"
+        canvas.draw_line(x - 9, y, x + 9, y)
+        canvas.draw_line(x, y - 9, x, y + 9)
+        canvas.paint.color = "00FFFF"
+        canvas.draw_line(x - 7, y, x + 7, y)
+        canvas.draw_line(x, y - 7, x, y + 7)
+        canvas.paint.style = canvas.paint.Style.FILL
+
         text = point["id"]
         text_rect = canvas.paint.measure_text(text)[1]
         box_w = text_rect.width + padding * 2
