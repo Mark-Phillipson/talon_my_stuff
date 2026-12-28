@@ -426,6 +426,51 @@ class Actions:
         _refresh_labels()
         actions.app.notify(f"Saved {point_id} as {spoken}")
 
+    def coh3_move_map_point(point_id: str):
+        """Move an existing map point to the current pointer position."""
+        if _current_data is None or _current_path is None:
+            raise ValueError("Load a saved map profile before editing points")
+        bounds = _current_data.get("tacticalMapBounds")
+        if not bounds or not all(key in bounds for key in ("left", "top", "right", "bottom")):
+            raise ValueError("Set tactical-map corners before moving points")
+        width = bounds["right"] - bounds["left"]
+        height = bounds["bottom"] - bounds["top"]
+        if width <= 0 or height <= 0:
+            raise ValueError("Tactical-map bounds are invalid")
+
+        x = actions.user.query_mouse_position_x()
+        y = actions.user.query_mouse_position_y()
+        normalized_x = (x - bounds["left"]) / width
+        normalized_y = (y - bounds["top"]) / height
+        if not 0 <= normalized_x <= 1 or not 0 <= normalized_y <= 1:
+            raise ValueError("Pointer is outside the calibrated tactical map")
+
+        for point in _point_entries():
+            if point["id"] == point_id:
+                point["x"] = round(normalized_x, 6)
+                point["y"] = round(normalized_y, 6)
+                _save_current()
+                _refresh_labels()
+                actions.app.notify(f"Moved {point_id} and saved map")
+                return
+        raise ValueError(f"Unknown map point: {point_id}")
+
+    def coh3_delete_map_point(point_id: str):
+        """Delete an existing point from the loaded map profile."""
+        if _current_data is None or _current_path is None:
+            raise ValueError("Load a saved map profile before editing points")
+        for category in CATEGORIES:
+            entries = _current_data["points"].get(category, [])
+            for index, point in enumerate(entries):
+                if point["id"] == point_id:
+                    del entries[index]
+                    _save_current()
+                    _update_talon_lists()
+                    _refresh_labels()
+                    actions.app.notify(f"Deleted {point_id} and saved map")
+                    return
+        raise ValueError(f"Unknown map point: {point_id}")
+
     def coh3_capture_point(point_id: str):
         """Shift-right-click a single point on the tactical map."""
         x, y = _coh3_point_screen_position(point_id)
@@ -505,6 +550,11 @@ class Actions:
             raise ValueError("Provide a name for this map")
         MAP_DIR.mkdir(parents=True, exist_ok=True)
         path = MAP_DIR / f"{_slug(map_name)}.json"
+        if path.exists():
+            raise ValueError(
+                f"Map profile already exists: {path.stem}. "
+                "Load the existing map or choose a different name; existing profiles are never overwritten."
+            )
 
         try:
             detector_path = Path(__file__).with_name("coh3_auto_map_detection.py")
