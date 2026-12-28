@@ -182,20 +182,28 @@ def _paint_command_annotations(canvas, bounds):
     gap = 8
     panels = [
         (bounds["left"] + gap, bounds["top"] + gap, [
-            "MAP: load map crossroads",
+            "LOAD: load map <map>",
+            "EXAMPLE: load map crossroads",
             "SHOW: show commands",
+            "HIDE: hide commands",
         ]),
-        (bounds["right"] - 500 - gap, bounds["top"] + gap, [
-            "CAPTURE: capture mike three",
-            "GROUP: capture fox two with group one",
+        (bounds["right"] - 650 - gap, bounds["top"] + gap, [
+            "CAPTURE: capture <point>",
+            "EXAMPLE: capture mike three",
+            "GROUP: capture <point> with group <number>",
+            "EXAMPLE: capture fox two with group one",
         ]),
-        (bounds["left"] + gap, bounds["bottom"] - (2 * line_height + 2 * padding) - gap, [
-            "CAPTURE: capture pitt one",
-            "ALL: capture all fuel with group one",
+        (bounds["left"] + gap, bounds["bottom"] - (4 * line_height + 2 * padding) - gap, [
+            "RECORD: record map point <category> spoken as <name>",
+            "EXAMPLE: record map point fuel spoken as fox one",
+            "ALL: capture all <category> with group <number>",
+            "EXAMPLE: capture all fuel with group one",
         ]),
-        (bounds["right"] - 500 - gap, bounds["bottom"] - (2 * line_height + 2 * padding) - gap, [
-            "MOVE: move map point mike three",
-            "DELETE: delete map point fox two",
+        (bounds["right"] - 650 - gap, bounds["bottom"] - (4 * line_height + 2 * padding) - gap, [
+            "MOVE: move map point <point>",
+            "EXAMPLE: move map point mike three",
+            "DELETE: delete map point <spoken name>",
+            "EXAMPLE: delete map point fox two",
         ]),
     ]
 
