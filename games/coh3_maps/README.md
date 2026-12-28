@@ -19,7 +19,7 @@ Each map has its own JSON file in this folder. The Python helper
    - **record map point fuel spoken as fox one**
    - **record map point manpower spoken as papa one**
    - **record map point victory spoken as victory one**
-6. To use an existing profile, say **load COH3 map** followed by its map name.
+6. To use an existing profile, say **load map** followed by its map name.
 
 The phrase in `spoken` is the phrase Talon should recognise for that point.
 It is deliberately separate from the stable ID (`M1`, `F1`, `P1`, `V1`).

@@ -182,20 +182,20 @@ def _paint_command_annotations(canvas, bounds):
     gap = 8
     panels = [
         (bounds["left"] + gap, bounds["top"] + gap, [
-            "MAP: load heroes three map <map>",
-            "RECORD: record map point <category> spoken as <name>",
+            "MAP: load map crossroads",
+            "SHOW: show commands",
         ]),
         (bounds["right"] - 500 - gap, bounds["top"] + gap, [
-            "MOVE: move map point <point> (pointer over new location)",
-            "DELETE: delete map point <point>",
+            "CAPTURE: capture mike three",
+            "GROUP: capture fox two with group one",
         ]),
         (bounds["left"] + gap, bounds["bottom"] - (2 * line_height + 2 * padding) - gap, [
-            "CAPTURE: capture <point> [with group <n>]",
-            "ALL: capture all <category> [with group <n>]",
+            "CAPTURE: capture pitt one",
+            "ALL: capture all fuel with group one",
         ]),
         (bounds["right"] - 500 - gap, bounds["bottom"] - (2 * line_height + 2 * padding) - gap, [
-            "REFRESH: refresh map labels",
-            "HIDE: hide heroes three commands",
+            "MOVE: move map point mike three",
+            "DELETE: delete map point fox two",
         ]),
     ]
 
@@ -373,8 +373,8 @@ def _update_talon_lists():
             letter, number = point_id_match.groups()
             spoken_prefix = {
                 "M": "mike",
-                "F": "foxtrot",
-                "P": "papa",
+                "F": "fox",
+                "P": "pitt",
                 "V": "victor",
             }.get(letter)
             if spoken_prefix:
@@ -566,8 +566,8 @@ class Actions:
         phrase = _normalize_spoken_phrase(spoken)
         prefixes = {
             "M": "mike",
-            "F": "foxtrot",
-            "P": "papa",
+            "F": "fox",
+            "P": "pitt",
             "V": "victor",
         }
 
@@ -811,7 +811,11 @@ class Actions:
                     saved_points[category].append({
                         "id": point_id,
                         "spoken": [
-                            _normalize_spoken_phrase(f"{category} {number}", point_id)
+                            _normalize_spoken_phrase(f"{category} {number}", point_id),
+                            _normalize_spoken_phrase(
+                                f"{ {'munitions': 'mike', 'fuel': 'fox', 'manpower': 'pitt', 'victory': 'victor'}[category]} {number}",
+                                point_id,
+                            ),
                         ],
                         "x": round(x, 6),
                         "y": round(y, 6),
