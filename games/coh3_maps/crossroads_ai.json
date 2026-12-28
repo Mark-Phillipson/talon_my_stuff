@@ -12,122 +12,122 @@
       {
         "id": "M1",
         "spoken": "munitions one",
-        "x": 0.441,
-        "y": 0.56
+        "x": 0.5,
+        "y": 0.54
       },
       {
         "id": "M2",
         "spoken": "munitions two",
-        "x": 0.495,
-        "y": 0.759
+        "x": 0.5,
+        "y": 0.739
       },
       {
         "id": "M4",
         "spoken": "munitions four",
-        "x": 0.555,
-        "y": 0.764
+        "x": 0.5,
+        "y": 0.744
       },
       {
         "id": "M5",
         "spoken": "munitions five",
-        "x": 0.56,
-        "y": 0.488
+        "x": 0.5,
+        "y": 0.468
       },
       {
         "id": "M6",
         "spoken": "munitions six",
-        "x": 0.484,
-        "y": 0.437
+        "x": 0.5,
+        "y": 0.417
       },
       {
         "id": "M8",
         "spoken": "munitions eight",
-        "x": 0.39,
-        "y": 0.343
+        "x": 0.333333,
+        "y": 0.323
       },
       {
         "id": "M9",
         "spoken": "munitions nine",
-        "x": 0.444,
-        "y": 0.273
+        "x": 0.5,
+        "y": 0.253
       },
       {
         "id": "M10",
         "spoken": "munitions one zero",
-        "x": 0.493,
-        "y": 0.248
+        "x": 0.5,
+        "y": 0.228
       }
     ],
     "fuel": [
       {
         "id": "F1",
         "spoken": "f one",
-        "x": 0.517857,
-        "y": 0.590476
+        "x": 0.5,
+        "y": 0.570476
       },
       {
         "id": "F2",
         "spoken": "f two",
-        "x": 0.597619,
-        "y": 0.664762
+        "x": 0.666667,
+        "y": 0.644762
       },
       {
         "id": "F3",
         "spoken": "three",
-        "x": 0.38631,
-        "y": 0.482857
+        "x": 0.333333,
+        "y": 0.462857
       },
       {
         "id": "F4",
         "spoken": "seven",
-        "x": 0.624405,
-        "y": 0.510476
+        "x": 0.666667,
+        "y": 0.490476
       }
     ],
     "manpower": [
       {
         "id": "P1",
         "spoken": "manpower one",
-        "x": 0.473,
-        "y": 0.663
+        "x": 0.5,
+        "y": 0.643
       },
       {
         "id": "P2",
         "spoken": "manpower two",
-        "x": 0.423,
-        "y": 0.474
+        "x": 0.5,
+        "y": 0.454
       },
       {
         "id": "P3",
         "spoken": "manpower three",
-        "x": 0.591,
-        "y": 0.577
+        "x": 0.666667,
+        "y": 0.557
       },
       {
         "id": "P4",
         "spoken": "manpower four",
-        "x": 0.513,
-        "y": 0.393
+        "x": 0.5,
+        "y": 0.373
       }
     ],
     "victory": [
       {
         "id": "V1",
         "spoken": "victory one",
-        "x": 0.565,
-        "y": 0.705
+        "x": 0.5,
+        "y": 0.685
       },
       {
         "id": "V2",
         "spoken": "victory two",
-        "x": 0.499,
-        "y": 0.53
+        "x": 0.5,
+        "y": 0.51
       },
       {
         "id": "V3",
         "spoken": "victory three",
-        "x": 0.438,
-        "y": 0.369
+        "x": 0.5,
+        "y": 0.349
       }
     ]
   }
