@@ -65,11 +65,12 @@ def _normalize_spoken_phrase(spoken: str, point_id: str = ""):
     if not phrase:
         raise ValueError(f"Spoken phrase for {point_id or 'point'} is required")
     phrase = phrase.replace("_", " ")
-    if re.fullmatch(r"[a-z]+\d+", phrase):
-        prefix, suffix = re.match(r"([a-z]+)(\d+)", phrase).groups()
+    if re.fullmatch(r"[a-z]+\\d+", phrase):
+        prefix, suffix = re.match(r"([a-z]+)(\\d+)", phrase).groups()
         return f"{prefix} {_number_to_words(suffix)}"
-    if re.fullmatch(r"\d+", phrase):
-        return _number_to_words(phrase)
+    # Talon's dynamic lists expect spoken number words, not digit tokens.
+    # Convert numbers anywhere in a phrase, e.g. "munitions 1" -> "munitions one".
+    phrase = re.sub(r"\\d+", lambda match: _number_to_words(match.group()), phrase)
     return phrase
 
 
