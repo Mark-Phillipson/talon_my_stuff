@@ -50,56 +50,74 @@ def _create_reader():
         ) from error
 
 
-def _blue_territory_centroid(image):
-    """Return the centre of the blue player-territory tint, or None."""
+def _map_analysis_pixels(image):
+    """Return sampled pixels from the central tactical-map display area.
+
+    COH3's HUD contains blue and red UI elements near the screen edges. Restrict
+    colour analysis to the central map viewport so those elements cannot pull
+    the detected territory bounds out to the edges of the screen.
+    """
     pixels = np.asarray(image)
     if pixels.ndim != 3 or pixels.shape[2] < 3:
-        return None
-    # Sample every third pixel to keep processing inexpensive.
-    sampled = pixels[::3, ::3, :3].astype(np.int16)
-    red = sampled[:, :, 0]
-    green = sampled[:, :, 1]
-    blue = sampled[:, :, 2]
-    mask = (
-        (blue > red * 1.22)
-        & (blue > green * 1.04)
-        & ((blue - red) > 24)
-    )
-    ys, xs = np.nonzero(mask)
-    if len(xs) < 100:
-        return None
-    return (
-        float(xs.mean() * 3 / pixels.shape[1]),
-        float(ys.mean() * 3 / pixels.shape[0]),
-    )
+        return pixels, 0, 0, max(1, image.width), max(1, image.height)
+
+    height, width = pixels.shape[:2]
+    left = int(width * 0.20)
+    top = int(height * 0.08)
+    right = int(width * 0.80)
+    bottom = int(height * 0.92)
+    return pixels[top:bottom, left:right, :3], left, top, width, height
 
 
-def _resource_search_bounds(image):
-    """Find the blue/red territory area and pad it to include nearby labels."""
-    pixels = np.asarray(image)
-    if pixels.ndim != 3 or pixels.shape[2] < 3:
-        return (0, 0, image.width, image.height)
-
-    sampled = pixels[::2, ::2, :3].astype(np.int16)
-    red, green, blue = sampled[:, :, 0], sampled[:, :, 1], sampled[:, :, 2]
+def _territory_masks(sampled):
+    """Return blue and red territory masks for an RGB pixel sample."""
+    rgb = sampled[::2, ::2, :3].astype(np.int16)
+    red, green, blue = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
     blue_mask = (
         (blue > red * 1.22) & (blue > green * 1.04) & ((blue - red) > 24)
     )
     red_mask = (
         (red > blue * 1.22) & (red > green * 1.08) & ((red - blue) > 24)
     )
-    ys, xs = np.nonzero(blue_mask | red_mask)
-    if len(xs) < 100:
-        return (0, 0, image.width, image.height)
+    return blue_mask, red_mask
 
-    # Labels sit outside the coloured territory polygons, so include a
-    # generous margin around both bases. Coordinates are restored to the
-    # original screen by Reader.read_image's bounding_box offset.
-    pad = max(120, round(min(image.width, image.height) * 0.12))
-    left = max(0, int(xs.min() * 2) - pad)
-    top = max(0, int(ys.min() * 2) - pad)
-    right = min(image.width, int(xs.max() * 2) + pad)
-    bottom = min(image.height, int(ys.max() * 2) + pad)
+
+def _blue_territory_centroid(image):
+    """Return the centre of the blue player-territory tint, or None."""
+    sampled, left, top, width, height = _map_analysis_pixels(image)
+    if sampled.ndim != 3 or sampled.shape[2] < 3:
+        return None
+    blue_mask, _ = _territory_masks(sampled)
+    ys, xs = np.nonzero(blue_mask)
+    if len(xs) < 100:
+        return None
+    return (
+        float((left + xs.mean() * 4) / width),
+        float((top + ys.mean() * 4) / height),
+    )
+
+
+def _resource_search_bounds(image):
+    """Find the territory area inside the map viewport and pad for labels."""
+    sampled, offset_x, offset_y, width, height = _map_analysis_pixels(image)
+    if sampled.ndim != 3 or sampled.shape[2] < 3:
+        return (int(width * 0.20), int(height * 0.08),
+                int(width * 0.80), int(height * 0.92))
+
+    blue_mask, red_mask = _territory_masks(sampled)
+    ys, xs = np.nonzero(blue_mask | red_mask)
+    # If territory colours are too subtle, still OCR the central map viewport,
+    # not the HUD around the edges.
+    if len(xs) < 100:
+        return (offset_x, offset_y,
+                min(width, int(width * 0.80)),
+                min(height, int(height * 0.92)))
+
+    pad = max(100, round(min(width, height) * 0.10))
+    left = max(offset_x, int(offset_x + xs.min() * 4) - pad)
+    top = max(offset_y, int(offset_y + ys.min() * 4) - pad)
+    right = min(int(width * 0.80), int(offset_x + xs.max() * 4) + pad)
+    bottom = min(int(height * 0.92), int(offset_y + ys.max() * 4) + pad)
     return (left, top, right, bottom)
 
 
