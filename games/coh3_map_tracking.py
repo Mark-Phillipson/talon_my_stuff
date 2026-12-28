@@ -6,7 +6,6 @@ Each map is stored as a separate JSON file in games/coh3_maps.
 import importlib.util
 import json
 import re
-import tempfile
 from pathlib import Path
 
 from talon import Context, Module, actions, imgui, ui
@@ -385,12 +384,9 @@ class Actions:
     def coh3_auto_detect_map_points():
         """Detect resource points on the current tactical map for this session."""
         global _current_map, _current_path, _current_data
-        # Load the experimental detector only when requested. A missing optional
-        # image dependency must not prevent Talon registering the other actions.
+        # Load the experimental detector only when requested. It reuses the
+        # screen-ocr package bundled with talon-gaze-ocr and Talon's native OCR.
         try:
-            # Talon loads user scripts from file paths rather than guaranteeing
-            # that this directory is importable as a top-level Python package.
-            # Load the sibling detector directly so it works without games/__init__.py.
             detector_path = Path(__file__).with_name("coh3_auto_map_detection.py")
             spec = importlib.util.spec_from_file_location(
                 "coh3_auto_map_detection", detector_path
@@ -399,25 +395,14 @@ class Actions:
                 raise ImportError(f"Could not create a module loader for {detector_path}")
             detector = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(detector)
-            capture_tactical_map = detector.capture_tactical_map
-            detect_resource_points = detector.detect_resource_points
+            result = detector.detect_resource_points()
         except Exception as error:
             message = (
-                "COH3 automatic detection could not load its detector: "
+                "COH3 automatic detection failed: "
                 f"{type(error).__name__}: {error}"
             )
             actions.app.notify(message)
             raise RuntimeError(message) from error
-
-        temporary_path = None
-        try:
-            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as temporary_file:
-                temporary_path = Path(temporary_file.name)
-            capture_tactical_map(temporary_path)
-            result = detect_resource_points(temporary_path)
-        finally:
-            if temporary_path is not None:
-                temporary_path.unlink(missing_ok=True)
 
         width, height = result["imageSize"]
         points = {category: [] for category in CATEGORIES}
