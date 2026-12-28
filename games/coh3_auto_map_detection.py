@@ -11,11 +11,11 @@ from pathlib import Path
 import numpy as np
 
 
-DEFAULT_VALUE_CATEGORIES = {
-    "+8": "fuel",
-    "+10": "munitions",
-    "+16": "manpower",
-}
+# Income values are yields per game turn, not resource identifiers. There is
+# deliberately no default value-to-category mapping: the same resource can
+# have different yields on different maps. Callers may still supply an
+# explicit mapping for a known, map-specific calibration.
+DEFAULT_VALUE_CATEGORIES = {}
 CATEGORY_PREFIX = {"munitions": "M", "fuel": "F", "manpower": "P"}
 
 
@@ -367,7 +367,8 @@ def detect_resource_points(value_categories=None, min_confidence=0):
         "blueBase": [round(base[0], 6), round(base[1], 6)],
         "points": detected,
         "warnings": [
-            "Resource categories currently use the values in the clean reference map.",
+            "OCR income values are not resource types; this detector does not classify resource icons.",
+            "Use 'analyse current map <name>' for one-time icon-based AI classification and save the map profile.",
             "Talon native OCR does not provide per-word confidence scores.",
             "Review the detected points before enabling voice-command targeting.",
         ],
