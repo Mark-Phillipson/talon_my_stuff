@@ -258,7 +258,12 @@ def _resource_labels(words):
 
 
 def detect_resource_points(value_categories=None, min_confidence=0):
-    """OCR the full primary screen and number resource points from blue base."""
+    """Run the legacy OCR pass.
+
+    Income text is not a reliable resource classifier. With no explicit
+    map-specific value_categories, this pass only contributes victory stars;
+    use the one-time icon-based AI map analysis for resource categories.
+    """
     reader = _create_reader()
     screen_contents = reader.read_screen()
     image = screen_contents.screenshot
