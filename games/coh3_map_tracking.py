@@ -431,6 +431,117 @@ class Actions:
         for warning in result["warnings"]:
             print(f"COH3 automatic detection: {warning}")
 
+    def coh3_analyse_map_with_ai(map_name: str):
+        """Analyse the visible COH3 map once with OpenAI and save its points."""
+        global _current_map, _current_path, _current_data
+        if not map_name or not map_name.strip():
+            raise ValueError("Provide a name for this map")
+        MAP_DIR.mkdir(parents=True, exist_ok=True)
+        path = MAP_DIR / f"{_slug(map_name)}.json"
+        if path.exists():
+            raise ValueError(
+                f"A map named '{map_name}' already exists. Load it, or choose a new name."
+            )
+
+        try:
+            detector_path = Path(__file__).with_name("coh3_auto_map_detection.py")
+            spec = importlib.util.spec_from_file_location(
+                "coh3_auto_map_detection", detector_path
+            )
+            if spec is None or spec.loader is None:
+                raise ImportError(f"Could not load {detector_path}")
+            detector = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(detector)
+            image_base64, width, height = detector.capture_screen_png_base64()
+            prompt = (
+                "Analyse this Company of Heroes 3 tactical-map screenshot. "
+                "Return ONLY a JSON object with this exact shape: "
+                '{"blueBase":{"x":0.0,"y":0.0},"points":['
+                '{"category":"fuel|munitions|manpower|victory",'
+                '"x":0.0,"y":0.0}]} . '
+                "Coordinates must be normalised to the ENTIRE supplied image: "
+                "x and y between 0 and 1, measured from the top-left. "
+                "Identify the centre of every clearly visible fuel, munitions, "
+                "manpower and victory-point map icon. Do not mistake resource "
+                "amount text, territory edges, buildings, ordinary capture "
+                "circles, or decorative symbols for resource points or stars. "
+                "Only include points you can identify confidently. "
+                "blueBase must be the approximate centre of the blue player "
+                "territory. Do not include explanations or markdown."
+            )
+            response_text = actions.user.analyse_image_with_open_ai(
+                image_base64, prompt
+            )
+            result = json.loads(response_text)
+            base = result.get("blueBase")
+            if not isinstance(base, dict):
+                raise ValueError("AI response did not include blueBase coordinates")
+            base_x, base_y = float(base["x"]), float(base["y"])
+            if not (0 <= base_x <= 1 and 0 <= base_y <= 1):
+                raise ValueError("AI returned invalid blue-base coordinates")
+
+            grouped = {category: [] for category in CATEGORIES}
+            for item in result.get("points", []):
+                category = str(item.get("category", "")).lower().strip()
+                if category not in grouped:
+                    continue
+                x, y = float(item["x"]), float(item["y"])
+                if not (0 <= x <= 1 and 0 <= y <= 1):
+                    continue
+                grouped[category].append((x, y))
+
+            prefixes = CATEGORY_PREFIX
+            saved_points = {category: [] for category in CATEGORIES}
+            for category in CATEGORIES:
+                ordered = sorted(
+                    grouped[category],
+                    key=lambda point: (
+                        (point[0] - base_x) ** 2 + (point[1] - base_y) ** 2
+                    )
+                )
+                for number, (x, y) in enumerate(ordered, 1):
+                    point_id = f"{prefixes[category]}{number}"
+                    saved_points[category].append({
+                        "id": point_id,
+                        "spoken": _normalize_spoken_phrase(
+                            f"{category} {number}", point_id
+                        ),
+                        "x": round(x, 6),
+                        "y": round(y, 6),
+                    })
+
+            data = {
+                "mapName": map_name.strip(),
+                "gameMode": "victoryPoint",
+                "tacticalMapBounds": {
+                    "left": 0, "top": 0, "right": width, "bottom": height,
+                },
+                "points": saved_points,
+            }
+            _validate_map(data)
+            with path.open("w", encoding="utf-8") as file:
+                json.dump(data, file, indent=2, ensure_ascii=False)
+                file.write("\n")
+
+            _current_map = data["mapName"]
+            _current_path = path
+            _current_data = data
+            _update_talon_lists()
+            _refresh_labels()
+            count = sum(len(items) for items in saved_points.values())
+            actions.app.notify(
+                f"AI map analysis saved: {map_name.strip()} ({count} points). "
+                "Review the markers before using voice targeting."
+            )
+            print(
+                f"[COH3 AI map analysis] saved {count} points for "
+                f"{map_name.strip()} using gpt-5.4-mini"
+            )
+        except Exception as error:
+            message = f"COH3 AI map analysis failed: {type(error).__name__}: {error}"
+            actions.app.notify(message)
+            raise RuntimeError(message) from error
+
     def coh3_refresh_map_labels():
         """Refresh the labels for the currently loaded COH3 map."""
         _refresh_labels()
