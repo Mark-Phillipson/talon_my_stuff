@@ -177,12 +177,27 @@ def _detect_victory_stars(image, base):
             x0, x1 = cx - extent, cx + extent + 1
             patch = grey[y0:y1, x0:x1]
             patch_bright = patch >= 185
+
+            # A genuine star should illuminate most of the five-point
+            # polygon, while leaving the surrounding square predominantly
+            # dark. The previous fill-only score also accepted bright text,
+            # resource glyphs and circular map markers.
             fill = float(patch_bright[inside].mean())
+            outside = ~inside
+            outside_fill = float(patch_bright[outside].mean())
             inner_level = float(patch[inside].mean())
-            outer_level = float(patch[ring].mean()) if ring.any() else 0.0
+            outer_level = float(patch[outside].mean())
             contrast = inner_level - outer_level
-            score = fill * 100 + contrast * 0.35
-            if fill >= 0.68 and inner_level >= 185 and contrast >= 28:
+            shape_score = fill - outside_fill * 0.85
+            score = shape_score * 100 + contrast * 0.15
+
+            if (
+                fill >= 0.78
+                and outside_fill <= 0.24
+                and shape_score >= 0.62
+                and contrast >= 55
+                and inner_level >= 195
+            ):
                 if best is None or score > best[0]:
                     best = (score, radius)
         if best is not None:
