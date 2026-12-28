@@ -746,7 +746,7 @@ battle group two:
     sleep(30ms)
     mouse_click(0)
 battle group three:
-    mouse_move(1641, 651)
+    mouse_move(1641, 708)
     sleep(30ms)
     mouse_click(0)
 pick one:
@@ -761,16 +761,28 @@ pick three:
     mouse_move(1469, 440)
     sleep(30ms)
     mouse_click(0)
+    mouse_move(1410, 440)
+    sleep(30ms) 
+    mouse_click(0)
 pick four:
     mouse_move(1254, 557)
+    sleep(30ms)
+    mouse_click(0)
+    mouse_move(1540, 440)
     sleep(30ms)
     mouse_click(0)
 pick five:
     mouse_move(1410, 562)
     sleep(30ms)
     mouse_click(0)
+    mouse_move(1250, 560)
+    sleep(30ms)
+    mouse_click(0)
 pick six:
     mouse_move(1524, 564)
+    sleep(30ms)
+    mouse_click(0)
+    mouse_move(1474, 564)
     sleep(30ms)
     mouse_click(0)
 pick seven:
@@ -787,5 +799,9 @@ pick nine:
     mouse_click(0)
 pick ten:
     mouse_move(1524, 690)
+    sleep(30ms)
+    mouse_click(0)
+yes please:
+    mouse_move(925, 545)
     sleep(30ms)
     mouse_click(0)
