@@ -660,9 +660,9 @@ get ground:
     sleep(30ms)
     key(shift:down)
 dismiss:
-    user.coh3_dismiss_overlay()
     key(shift:up)
     key(m)
+    user.coh3_dismiss_overlay()
 confirm:
     mouse_move(1356, 772)
     sleep(0.05)
@@ -735,5 +735,57 @@ hide overlay:
     key(m)
 start game:
     mouse_move(1557, 923)
+    sleep(30ms)
+    mouse_click(0)
+battle group one: 
+    mouse_move(1640, 590)
+    sleep(30ms)
+    mouse_click(0)
+battle group two:
+    mouse_move(1641, 651)
+    sleep(30ms)
+    mouse_click(0)
+battle group three:
+    mouse_move(1641, 651)
+    sleep(30ms)
+    mouse_click(0)
+pick one:
+    mouse_move(1195, 435)
+    sleep(30ms)
+    mouse_click(0)
+pick two:
+    mouse_move(1310, 440)
+    sleep(30ms)
+    mouse_click(0)
+pick three:
+    mouse_move(1469, 440)
+    sleep(30ms)
+    mouse_click(0)
+pick four:
+    mouse_move(1254, 557)
+    sleep(30ms)
+    mouse_click(0)
+pick five:
+    mouse_move(1410, 562)
+    sleep(30ms)
+    mouse_click(0)
+pick six:
+    mouse_move(1524, 564)
+    sleep(30ms)
+    mouse_click(0)
+pick seven:
+    mouse_move(1196, 690)
+    sleep(30ms)
+    mouse_click(0)
+pick eight:
+    mouse_move(1310, 688)
+    sleep(30ms)
+    mouse_click(0)
+pick nine:
+    mouse_move(1409, 684)
+    sleep(30ms)
+    mouse_click(0)
+pick ten:
+    mouse_move(1524, 690)
     sleep(30ms)
     mouse_click(0)
