@@ -3,6 +3,7 @@
 Coordinates are stored normalized (0..1) against the tactical-map rectangle.
 Each map is stored as a separate JSON file in games/coh3_maps.
 """
+import importlib.util
 import json
 import re
 import tempfile
@@ -387,10 +388,19 @@ class Actions:
         # Load the experimental detector only when requested. A missing optional
         # image dependency must not prevent Talon registering the other actions.
         try:
-            from games.coh3_auto_map_detection import (
-                capture_tactical_map,
-                detect_resource_points,
+            # Talon loads user scripts from file paths rather than guaranteeing
+            # that this directory is importable as a top-level Python package.
+            # Load the sibling detector directly so it works without games/__init__.py.
+            detector_path = Path(__file__).with_name("coh3_auto_map_detection.py")
+            spec = importlib.util.spec_from_file_location(
+                "coh3_auto_map_detection", detector_path
             )
+            if spec is None or spec.loader is None:
+                raise ImportError(f"Could not create a module loader for {detector_path}")
+            detector = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(detector)
+            capture_tactical_map = detector.capture_tactical_map
+            detect_resource_points = detector.detect_resource_points
         except Exception as error:
             message = (
                 "COH3 automatic detection could not load its detector: "
