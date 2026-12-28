@@ -77,6 +77,25 @@ def _normalise_resource_value(text):
     return None
 
 
+
+def _resource_labels(words):
+    """Yield OCR resource values, joining a separately recognised plus sign."""
+    for index, word in enumerate(words):
+        value = _normalise_resource_value(word["text"])
+        if value:
+            yield word, value
+            continue
+        if word["text"].strip() != "+" or index + 1 >= len(words):
+            continue
+        following = words[index + 1]
+        digits = following["text"].strip()
+        if re.fullmatch(r"\d{1,2}", digits):
+            combined = dict(word)
+            combined["text"] = "+" + digits
+            combined["confidence"] = min(word["confidence"], following["confidence"])
+            combined["width"] = following["left"] + following["width"] - word["left"]
+            yield combined, "+" + digits
+
 def _blue_territory_centroid(image):
     """Return the centre of the blue player-territory tint, or None."""
     image = image.convert("RGB")
@@ -123,8 +142,7 @@ def detect_resource_points(image_path, value_categories=None, min_confidence=35)
         )
 
     candidates = []
-    for word in _ocr_words(image_path):
-        value = _normalise_resource_value(word["text"])
+    for word, value in _resource_labels(_ocr_words(image_path)):
         category = categories.get(value)
         if not category or word["confidence"] < min_confidence:
             continue
@@ -180,6 +198,6 @@ def capture_tactical_map(path):
     """Capture the current desktop to a PNG for the detector."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    image = ImageGrab.grab(all_screens=True)
+    image = ImageGrab.grab()
     image.save(str(path), format="PNG")
     return path
