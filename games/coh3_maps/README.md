@@ -46,22 +46,33 @@ The queued-order command that consumes one or more point phrases is a separate
 next step; the existing COH3 commands are left unchanged.
 
 
-## Experimental automatic resource detection
+## Automatic map analysis
 
-Open the tactical map and say **auto detect resource points**. Talon captures
-the primary display, reads resource-value labels with Tesseract, estimates the
-blue player-territory centre, and numbers each detected resource category from
-nearest to furthest. Generated coordinates are held for the current Talon
-session only; no map-specific JSON coordinate file is required.
+For a new map, open its tactical map and say **analyse current map** followed
+by a map name, for example **analyse current map Crossroads**.
 
-This is an experimental first pass, not yet a replacement for manual setup:
+This performs a one-time image analysis of the visible map. It identifies
+resource points from their icons, not from the nearby income text:
 
-- It currently recognises the reference map's displayed values: +8 fuel,
-  +10 munitions, and +16 manpower. Other values need a configurable mapping.
-- Victory-point stars are not yet detected automatically. You can still record them manually in the current session using the existing `record map point victory` command.
-- OCR can miss or misread labels. Review the on-screen IDs before issuing
-  capture commands.
-- Detection captures the primary display, so keep the tactical map visible
-  there and use the same display for the game.
+- **Fuel:** jerry-can icon.
+- **Munitions:** cluster-of-bullets icon.
+- **Manpower:** circle-with-a-dot icon.
+- **Victory:** five-point star.
+
+The displayed +number is the resource's income per game turn. It is not a
+resource-type identifier: +4 and +8 are valid yields, and yields can vary
+between maps. The analysis prompt explicitly ignores the number when
+classifying a point.
+
+The result is saved as a map-specific JSON file in this folder. The image
+analysis is therefore needed when creating or correcting a map profile, not
+each time you play. For later games, say **load heroes three map** followed
+by the map name.
+
+Review the generated labels before using voice-command targeting. The
+experimental **auto detect resource points** command is an OCR-only fallback;
+it no longer assumes that +8 means fuel, +10 means munitions, or +16 means
+manpower. OCR can locate income text but cannot reliably determine the
+resource category from the yield alone.
 
 The existing manual map commands remain available.
