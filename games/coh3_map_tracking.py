@@ -5,7 +5,10 @@ Each map is stored as a separate JSON file in games/coh3_maps.
 """
 import json
 import re
+import tempfile
 from pathlib import Path
+
+from games.coh3_auto_map_detection import capture_tactical_map, detect_resource_points
 
 from talon import Context, Module, actions, imgui, ui
 from talon.canvas import Canvas
@@ -377,6 +380,46 @@ class Actions:
         for point in _current_data["points"].get(category, []):
             actions.user.coh3_capture_point(point["id"])
 
+    def coh3_auto_detect_map_points():
+        """Detect resource points on the current tactical map for this session."""
+        global _current_map, _current_path, _current_data
+        temporary_path = None
+        try:
+            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as temporary_file:
+                temporary_path = Path(temporary_file.name)
+            capture_tactical_map(temporary_path)
+            result = detect_resource_points(temporary_path)
+        finally:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
+
+        width, height = result["imageSize"]
+        points = {category: [] for category in CATEGORIES}
+        for detected in result["points"]:
+            points[detected["category"]].append({
+                "id": detected["id"],
+                "spoken": _normalize_spoken_phrase(detected["spoken"]),
+                "x": detected["x"],
+                "y": detected["y"],
+            })
+
+        # Automatic detections are session-only; no per-map JSON is written.
+        _current_map = "Automatic tactical-map detection"
+        _current_path = None
+        _current_data = {
+            "mapName": _current_map,
+            "gameMode": "victoryPoint",
+            "tacticalMapBounds": {
+                "left": 0, "top": 0, "right": width, "bottom": height,
+            },
+            "points": points,
+        }
+        _update_talon_lists()
+        _refresh_labels()
+        actions.app.notify("Automatic resource detection complete. Victory stars are not detected yet.")
+        for warning in result["warnings"]:
+            print(f"COH3 automatic detection: {warning}")
+
     def coh3_refresh_map_labels():
         """Refresh the labels for the currently loaded COH3 map."""
         _refresh_labels()
@@ -412,6 +455,7 @@ def gui_heroes_commands(gui: imgui.GUI):
         "capture <point> [with group <n>]",
         "capture <point> and dismiss [with group <n>]",
         "capture all <category> [with group <n>]",
+        "auto detect resource points",
         "refresh map labels",
         "dismiss overlay / dismiss markers",
         "create annihilation map <name>",
