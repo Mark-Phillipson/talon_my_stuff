@@ -11,88 +11,101 @@
     "munitions": [
       {
         "id": "M1",
-        "spoken": "munitions 1",
+        "spoken": "munitions one",
         "x": 0.441,
         "y": 0.56
       },
       {
         "id": "M2",
-        "spoken": "munitions 2",
+        "spoken": "munitions two",
         "x": 0.495,
         "y": 0.759
       },
       {
         "id": "M3",
-        "spoken": "munitions 3",
+        "spoken": "munitions three",
         "x": 0.383,
         "y": 0.523
       },
       {
         "id": "M4",
-        "spoken": "munitions 4",
+        "spoken": "munitions four",
         "x": 0.555,
         "y": 0.764
       },
       {
         "id": "M5",
-        "spoken": "munitions 5",
+        "spoken": "munitions five",
         "x": 0.56,
         "y": 0.488
       },
       {
         "id": "M6",
-        "spoken": "munitions 6",
+        "spoken": "munitions six",
         "x": 0.484,
         "y": 0.437
       },
       {
         "id": "M7",
-        "spoken": "munitions 7",
+        "spoken": "munitions seven",
         "x": 0.639,
         "y": 0.532
       },
       {
         "id": "M8",
-        "spoken": "munitions 8",
+        "spoken": "munitions eight",
         "x": 0.39,
         "y": 0.343
       },
       {
         "id": "M9",
-        "spoken": "munitions 9",
+        "spoken": "munitions nine",
         "x": 0.444,
         "y": 0.273
       },
       {
         "id": "M10",
-        "spoken": "munitions 10",
+        "spoken": "munitions one zero",
         "x": 0.493,
         "y": 0.248
       }
     ],
-    "fuel": [],
+    "fuel": [
+      {
+        "id": "F1",
+        "spoken": "f one",
+        "x": 0.517857,
+        "y": 0.590476
+      },
+      {
+        "id": "F2",
+        "spoken": "f two",
+        "x": 0.597619,
+        "y": 0.664762
+      }
+    ],
     "manpower": [
       {
         "id": "P1",
-        "spoken": "manpower 1",
+        "spoken": "manpower one",
         "x": 0.473,
         "y": 0.663
       },
       {
         "id": "P2",
-        "spoken": "manpower 2",
+        "spoken": "manpower two",
         "x": 0.423,
         "y": 0.474
       },
       {
         "id": "P3",
-        "spoken": "manpower 3",
+        "spoken": "manpower three",
         "x": 0.591,
         "y": 0.577
       },
       {
         "id": "P4",
-        "spoken": "manpower 4",
+        "spoken": "manpower four",
         "x": 0.513,
         "y": 0.393
       }
@@ -100,19 +113,19 @@
     "victory": [
       {
         "id": "V1",
-        "spoken": "victory 1",
+        "spoken": "victory one",
         "x": 0.565,
         "y": 0.705
       },
       {
         "id": "V2",
-        "spoken": "victory 2",
+        "spoken": "victory two",
         "x": 0.499,
         "y": 0.53
       },
       {
         "id": "V3",
-        "spoken": "victory 3",
+        "spoken": "victory three",
         "x": 0.438,
         "y": 0.369
       }
