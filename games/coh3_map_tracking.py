@@ -427,7 +427,7 @@ class Actions:
         }
         _update_talon_lists()
         _refresh_labels()
-        actions.app.notify("Automatic resource detection complete. Victory stars are not detected yet.")
+        actions.app.notify("Automatic detection complete. Review the markers before using voice targeting.")
         for warning in result["warnings"]:
             print(f"COH3 automatic detection: {warning}")
 
@@ -578,6 +578,7 @@ def gui_heroes_commands(gui: imgui.GUI):
         "capture <point> and dismiss [with group <n>]",
         "capture all <category> [with group <n>]",
         "auto detect resource points",
+        "analyse current map <name>",
         "refresh map labels",
         "dismiss overlay / dismiss markers",
         "create annihilation map <name>",
