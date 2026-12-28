@@ -327,10 +327,20 @@ def _update_talon_lists():
         # Accept both the configured custom phrase and the point's stable ID.
         # Talon list entries use spoken number words (for example, "mike three").
         points[point["spoken"]] = point["id"]
-        point_id_match = re.fullmatch(r"([A-Z])(\\d+)", point["id"])
+        point_id_match = re.fullmatch(r"([A-Z])(\d+)", point["id"])
         if point_id_match:
             letter, number = point_id_match.groups()
-            points[f"{letter.lower()} {_number_to_words(number)}"] = point["id"]
+            spoken_prefix = {
+                "M": "mike",
+                "F": "foxtrot",
+                "P": "papa",
+                "V": "victor",
+            }.get(letter)
+            if spoken_prefix:
+                alias = f"{spoken_prefix} {_number_to_words(number)}"
+                existing = points.get(alias)
+                if existing is None or existing == point["id"]:
+                    points[alias] = point["id"]
 
     ctx.lists["user.coh3_map"] = maps
     ctx.lists["user.coh3_point"] = points
