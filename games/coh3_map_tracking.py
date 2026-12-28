@@ -17,7 +17,6 @@ ctx = Context()
 
 mod.list("coh3_map", desc="Available Company of Heroes 3 maps")
 mod.list("coh3_point", desc="Configured spoken phrases for map points")
-mod.list("coh3_point_prefix", desc="Spoken category prefixes for map point IDs")
 mod.list("coh3_category", desc="COH3 map point categories")
 
 MAP_DIR = Path(__file__).parent / "coh3_maps"
@@ -345,12 +344,6 @@ def _update_talon_lists():
 
     ctx.lists["user.coh3_map"] = maps
     ctx.lists["user.coh3_point"] = points
-    ctx.lists["user.coh3_point_prefix"] = {
-        "mike": "M",
-        "foxtrot": "F",
-        "papa": "P",
-        "victor": "V",
-    }
     ctx.lists["user.coh3_category"] = {
         "bullets": "munitions",
         "munitions": "munitions",
@@ -525,11 +518,35 @@ class Actions:
                 return
         raise ValueError(f"Unknown map point: {point_id}")
 
-    def coh3_delete_map_point_by_number(prefix: str, number: int):
-        """Delete a point using a separately recognised spoken prefix and number."""
-        if prefix not in ("M", "F", "P", "V"):
-            raise ValueError(f"Unknown map point prefix: {prefix}")
-        point_id = f"{prefix}{int(number)}"
+    def coh3_delete_map_point_from_spoken(spoken: str):
+        """Resolve a spoken point ID such as 'mike three' and delete that point."""
+        phrase = _normalize_spoken_phrase(spoken)
+        prefixes = {
+            "M": "mike",
+            "F": "foxtrot",
+            "P": "papa",
+            "V": "victor",
+        }
+
+        matches = set()
+        for point in _point_entries():
+            if phrase == _normalize_spoken_phrase(point["spoken"]):
+                matches.add(point["id"])
+                continue
+
+            point_id_match = re.fullmatch(r"([A-Z])(\\d+)", point["id"])
+            if point_id_match:
+                letter, number = point_id_match.groups()
+                prefix_word = prefixes.get(letter)
+                if prefix_word and phrase == f"{prefix_word} {_number_to_words(number)}":
+                    matches.add(point["id"])
+
+        if not matches:
+            raise ValueError(f"No map point matches the spoken phrase: {spoken}")
+        if len(matches) > 1:
+            raise ValueError(f"Spoken phrase is ambiguous: {spoken}")
+
+        point_id = matches.pop()
         print(f"[COH3] Delete command resolved to point ID: {point_id}")
         actions.user.coh3_delete_map_point(point_id)
 
