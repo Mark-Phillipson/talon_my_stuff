@@ -43,7 +43,7 @@ def _create_reader():
         ) from error
 
     try:
-        return screen_ocr.Reader.create_reader(backend="talon")
+        return screen_ocr.Reader.create_reader(backend="talon", resize_factor=3)
     except Exception as error:
         raise RuntimeError(
             f"Talon's native OCR backend is unavailable: {error}"
@@ -72,6 +72,35 @@ def _blue_territory_centroid(image):
         float(xs.mean() * 3 / pixels.shape[1]),
         float(ys.mean() * 3 / pixels.shape[0]),
     )
+
+
+def _resource_search_bounds(image):
+    """Find the blue/red territory area and pad it to include nearby labels."""
+    pixels = np.asarray(image)
+    if pixels.ndim != 3 or pixels.shape[2] < 3:
+        return (0, 0, image.width, image.height)
+
+    sampled = pixels[::2, ::2, :3].astype(np.int16)
+    red, green, blue = sampled[:, :, 0], sampled[:, :, 1], sampled[:, :, 2]
+    blue_mask = (
+        (blue > red * 1.22) & (blue > green * 1.04) & ((blue - red) > 24)
+    )
+    red_mask = (
+        (red > blue * 1.22) & (red > green * 1.08) & ((red - blue) > 24)
+    )
+    ys, xs = np.nonzero(blue_mask | red_mask)
+    if len(xs) < 100:
+        return (0, 0, image.width, image.height)
+
+    # Labels sit outside the coloured territory polygons, so include a
+    # generous margin around both bases. Coordinates are restored to the
+    # original screen by Reader.read_image's bounding_box offset.
+    pad = max(120, round(min(image.width, image.height) * 0.12))
+    left = max(0, int(xs.min() * 2) - pad)
+    top = max(0, int(ys.min() * 2) - pad)
+    right = min(image.width, int(xs.max() * 2) + pad)
+    bottom = min(image.height, int(ys.max() * 2) + pad)
+    return (left, top, right, bottom)
 
 
 def _normalise_resource_value(text):
@@ -103,10 +132,19 @@ def _resource_labels(words):
 def detect_resource_points(value_categories=None, min_confidence=0):
     """OCR the full primary screen and number resource points from blue base."""
     reader = _create_reader()
-    contents = reader.read_screen()
-    image = contents.screenshot
+    screen_contents = reader.read_screen()
+    image = screen_contents.screenshot
     image_width, image_height = image.width, image.height
     base = _blue_territory_centroid(image)
+
+    # OCR only the area around the coloured territories. This excludes
+    # unrelated HUD/warning text and enlarges the small resource labels 3x.
+    search_bounds = _resource_search_bounds(image)
+    contents = reader.read_image(
+        image.crop(search_bounds),
+        bounding_box=search_bounds,
+    )
+    print(f"[COH3 map OCR] search region: {search_bounds}; resize factor: 3")
     if base is None:
         raise ValueError(
             "Could not identify the blue player territory. Make sure the "
