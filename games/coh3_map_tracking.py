@@ -17,6 +17,7 @@ ctx = Context()
 
 mod.list("coh3_map", desc="Available Company of Heroes 3 maps")
 mod.list("coh3_point", desc="Configured spoken phrases for map points")
+mod.list("coh3_point_prefix", desc="Spoken category prefixes for map point IDs")
 mod.list("coh3_category", desc="COH3 map point categories")
 
 MAP_DIR = Path(__file__).parent / "coh3_maps"
@@ -344,6 +345,12 @@ def _update_talon_lists():
 
     ctx.lists["user.coh3_map"] = maps
     ctx.lists["user.coh3_point"] = points
+    ctx.lists["user.coh3_point_prefix"] = {
+        "mike": "M",
+        "foxtrot": "F",
+        "papa": "P",
+        "victor": "V",
+    }
     ctx.lists["user.coh3_category"] = {
         "bullets": "munitions",
         "munitions": "munitions",
@@ -517,6 +524,14 @@ class Actions:
                 actions.app.notify(f"Moved {point_id} and saved map")
                 return
         raise ValueError(f"Unknown map point: {point_id}")
+
+    def coh3_delete_map_point_by_number(prefix: str, number: int):
+        """Delete a point using a separately recognised spoken prefix and number."""
+        if prefix not in ("M", "F", "P", "V"):
+            raise ValueError(f"Unknown map point prefix: {prefix}")
+        point_id = f"{prefix}{int(number)}"
+        print(f"[COH3] Delete command resolved to point ID: {point_id}")
+        actions.user.coh3_delete_map_point(point_id)
 
     def coh3_delete_map_point(point_id: str):
         """Delete an existing point from the loaded map profile."""
