@@ -1,6 +1,7 @@
 """Git helpers exposed as global Talon actions."""
 
 import subprocess
+import threading
 from pathlib import Path
 
 from talon import Module, app
@@ -51,8 +52,20 @@ class Actions:
         if changed.returncode != 1:
             raise RuntimeError(changed.stderr or "Could not check staged screenshot changes.")
 
-        _run_git(
-            repo_root, "commit", "-m", message, "--", "TemporaryScreenshot.png"
-        )
-        _run_git(repo_root, "push", "origin", branch)
-        app.notify(f"Temporary screenshot committed and pushed to {branch}.")
+        def commit_and_push():
+            try:
+                _run_git(
+                    repo_root, "commit", "-m", message, "--", "TemporaryScreenshot.png"
+                )
+                _run_git(repo_root, "push", "origin", branch)
+                app.notify(f"Temporary screenshot committed and pushed to {branch}.")
+            except Exception as error:
+                app.notify(f"Screenshot commit/push failed: {error}")
+
+        # Git/network operations can take several seconds. Keep them off
+        # Talon's speech callback thread so voice processing remains responsive.
+        threading.Thread(
+            target=commit_and_push,
+            name="talon-git-screenshot-push",
+            daemon=True,
+        ).start()
