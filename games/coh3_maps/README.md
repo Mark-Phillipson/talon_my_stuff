@@ -58,7 +58,7 @@ This is an experimental first pass, not yet a replacement for manual setup:
 
 - It currently recognises the reference map's displayed values: +8 fuel,
   +10 munitions, and +16 manpower. Other values need a configurable mapping.
-- Victory-point stars are not yet detected automatically.
+- Victory-point stars are not yet detected automatically. You can still record them manually in the current session using the existing `record map point victory` command.
 - OCR can miss or misread labels. Review the on-screen IDs before issuing
   capture commands.
 - Detection captures the primary display, so keep the tactical map visible
