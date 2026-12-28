@@ -162,21 +162,75 @@ def _paint_map_labels(canvas):
     canvas.paint.typeface = "Segoe UI"
     canvas.paint.textsize = 18
     canvas.paint.style = canvas.paint.Style.FILL
-    for point in _point_entries():
+    padding = 6
+    gap = 9
+    placed = []
+    anchors = []
+
+    points = sorted(
+        _point_entries(),
+        key=lambda point: (
+            round(top + point["y"] * height),
+            round(left + point["x"] * width),
+            point["id"],
+        ),
+    )
+    for point in points:
         x = round(left + point["x"] * width)
         y = round(top + point["y"] * height)
         text = point["id"]
         text_rect = canvas.paint.measure_text(text)[1]
-        padding = 6
         box_w = text_rect.width + padding * 2
         box_h = text_rect.height + padding * 2
-        label_x = x - box_w - 12
-        label_y = y - box_h - 12
+
+        # Try positions around the marker in a stable order. This keeps the
+        # label close to its point while avoiding labels already on screen.
+        candidates = [
+            (x - box_w - gap, y - box_h - gap),
+            (x + gap, y - box_h - gap),
+            (x - box_w - gap, y + gap),
+            (x + gap, y + gap),
+            (x - box_w - gap, y - box_h // 2),
+            (x + gap, y - box_h // 2),
+            (x - box_w // 2, y - box_h - gap),
+            (x - box_w // 2, y + gap),
+        ]
+
+        def overlaps(a, b):
+            return not (
+                a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0]
+                or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1]
+            )
+
+        valid = []
+        for label_x, label_y in candidates:
+            label_x = max(2, min(label_x, bounds["right"] - box_w - 2))
+            label_y = max(2, min(label_y, bounds["bottom"] - box_h - 2))
+            rect = (label_x, label_y, box_w, box_h)
+            if any(overlaps(rect, existing) for existing in placed):
+                continue
+            if any(
+                abs(label_x + box_w / 2 - ax) < box_w / 2 + 8
+                and abs(label_y + box_h / 2 - ay) < box_h / 2 + 8
+                for ax, ay in anchors if (ax, ay) != (x, y)
+            ):
+                continue
+            valid.append((label_x, label_y))
+        if valid:
+            label_x, label_y = valid[0]
+        else:
+            # Dense clusters may have no collision-free slot. Choose the
+            # candidate with the least overlap rather than stacking labels.
+            label_x, label_y = candidates[0]
+            label_x = max(2, min(label_x, bounds["right"] - box_w - 2))
+            label_y = max(2, min(label_y, bounds["bottom"] - box_h - 2))
 
         canvas.paint.color = "000000"
         canvas.draw_rect(Rect(label_x, label_y, box_w, box_h))
         canvas.paint.color = "FFFF00"
         canvas.draw_text(text, label_x + padding, label_y + box_h - padding)
+        placed.append((label_x, label_y, box_w, box_h))
+        anchors.append((x, y))
 
 
 def _refresh_labels():
@@ -453,19 +507,20 @@ class Actions:
                 "Analyse this Company of Heroes 3 tactical-map screenshot. "
                 "Return ONLY a JSON object with this exact shape: "
                 '{"blueBase":{"x":0.0,"y":0.0},"points":['
-                '{"category":"fuel|munitions|manpower|victory",'
+                '{"symbol":"fuel_can|munition_bullets|manpower_circle_dot|victory_star",'
                 '"x":0.0,"y":0.0}]} . '
                 "Coordinates must be normalised to the ENTIRE supplied image: "
                 "x and y between 0 and 1, measured from the top-left. "
                 "Identify EVERY visible strategic resource point and victory "
                 "point, including points near the edge of the playable map. "
-                "Classify resources by the SYMBOL, not by its position, colour, "
-                "nearby number, or the amount of income shown. The icon guide is: "
-                "FUEL is the jerry-can icon; MUNITIONS is the small group/cluster "
-                "of bullets; MANPOWER is the circle-with-a-dot icon. A VICTORY "
-                "POINT is the distinct five-point star. These are different "
-                "symbols: do not classify a jerry-can as manpower, and do not "
-                "classify a circle-with-a-dot as a victory point. "
+                "Classify each point ONLY by its visible symbol and return the "
+                "symbol field, not a guessed category. Use fuel_can for the "
+                "jerry-can, munition_bullets for the small cluster of bullets, "
+                "manpower_circle_dot for the circle-with-a-dot, and victory_star "
+                "for the distinct five-point star. Each physical icon must appear "
+                "exactly once in the output, with exactly one symbol. Never report "
+                "the same location under two different symbols. Do not infer a "
+                "symbol from nearby income text, position, colour, or territory. "
                 "Do not treat plain hollow circles, unit-position decorators, "
                 "territory boundaries, buildings, resource amount text, or "
                 "decorative map symbols as points. For each point, put x and y "
@@ -488,14 +543,48 @@ class Actions:
                 raise ValueError("AI returned invalid blue-base coordinates")
 
             grouped = {category: [] for category in CATEGORIES}
+            symbol_categories = {
+                "fuel_can": "fuel",
+                "munition_bullets": "munitions",
+                "manpower_circle_dot": "manpower",
+                "victory_star": "victory",
+            }
+            legacy_categories = {
+                "fuel": "fuel",
+                "munitions": "munitions",
+                "manpower": "manpower",
+                "victory": "victory",
+            }
             for item in result.get("points", []):
-                category = str(item.get("category", "")).lower().strip()
+                symbol = str(item.get("symbol", "")).lower().strip()
+                category = symbol_categories.get(symbol)
+                if category is None:
+                    # Keep older model responses readable while requiring
+                    # explicit symbols in the current prompt.
+                    category = legacy_categories.get(
+                        str(item.get("category", "")).lower().strip()
+                    )
                 if category not in grouped:
                     continue
                 x, y = float(item["x"]), float(item["y"])
                 if not (0 <= x <= 1 and 0 <= y <= 1):
                     continue
                 grouped[category].append((x, y))
+
+            # A resource icon cannot occupy the same physical location as a
+            # victory star. Suppress close resource duplicates of detected
+            # stars; this also guards against the occasional star being
+            # mistaken for a nearby resource marker by the vision model.
+            victory_locations = grouped["victory"]
+            for category in ("fuel", "munitions", "manpower"):
+                grouped[category] = [
+                    point for point in grouped[category]
+                    if not any(
+                        (point[0] - star[0]) ** 2 + (point[1] - star[1]) ** 2
+                        < 0.012 ** 2
+                        for star in victory_locations
+                    )
+                ]
 
             prefixes = CATEGORY_PREFIX
             saved_points = {category: [] for category in CATEGORIES}
