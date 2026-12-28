@@ -182,7 +182,7 @@ def _paint_command_annotations(canvas, bounds):
     gap = 8
     panels = [
         (bounds["left"] + gap, bounds["top"] + gap, [
-            "MAP: load map crossroads AI",
+            "MAP: load map crossroads",
             "SHOW: show commands",
         ]),
         (bounds["right"] - 500 - gap, bounds["top"] + gap, [
