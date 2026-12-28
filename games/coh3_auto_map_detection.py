@@ -1,23 +1,16 @@
 """Experimental automatic COH3 resource-point detection.
 
-The detector uses Tesseract TSV output to locate the resource-value labels and
-the blue territory tint to establish the player's base. It deliberately reports
-unknown resource values rather than guessing a category. Victory-star detection
-is not included in this first pass.
+Uses the screen-ocr package already bundled with talon-gaze-ocr and Talon's
+native OCR backend. No separate OCR executable or Pillow installation is needed.
 """
-import csv
-import io
 import re
-import shutil
-import subprocess
+import sys
 from collections import defaultdict
 from pathlib import Path
 
-from PIL import Image, ImageGrab
+import numpy as np
 
 
-# The values shown beside resource points in the supplied clean reference map.
-# Keep this mapping explicit: values can differ with game mode or game updates.
 DEFAULT_VALUE_CATEGORIES = {
     "+8": "fuel",
     "+10": "munitions",
@@ -26,56 +19,61 @@ DEFAULT_VALUE_CATEGORIES = {
 CATEGORY_PREFIX = {"munitions": "M", "fuel": "F", "manpower": "P"}
 
 
-def _find_tesseract():
-    executable = shutil.which("tesseract")
-    if not executable:
+def _create_reader():
+    """Load the screen-ocr package bundled with the user's talon-gaze-ocr."""
+    user_dir = Path(__file__).parents[1]
+    package_dir = user_dir / "talon-gaze-ocr" / ".subtrees" / "screen-ocr"
+    if not package_dir.is_dir():
         raise RuntimeError(
-            "Tesseract was not found. Install it with "
-            "'winget install UB-Mannheim.TesseractOCR'."
+            "Could not find talon-gaze-ocr/.subtrees/screen-ocr beside the games folder."
         )
-    return executable
+
+    package_path = str(package_dir)
+    if package_path not in sys.path:
+        sys.path.insert(0, package_path)
+    try:
+        import screen_ocr
+    except Exception as error:
+        raise RuntimeError(
+            f"Could not load the existing talon-gaze-ocr screen OCR package: {error}"
+        ) from error
+
+    try:
+        return screen_ocr.Reader.create_reader(backend="talon")
+    except Exception as error:
+        raise RuntimeError(
+            f"Talon's native OCR backend is unavailable: {error}"
+        ) from error
 
 
-def _ocr_words(image_path, tesseract=None):
-    executable = tesseract or _find_tesseract()
-    result = subprocess.run(
-        [executable, str(image_path), "stdout", "-l", "eng", "--psm", "11", "tsv"],
-        check=True,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
+def _blue_territory_centroid(image):
+    """Return the centre of the blue player-territory tint, or None."""
+    pixels = np.asarray(image)
+    if pixels.ndim != 3 or pixels.shape[2] < 3:
+        return None
+    # Sample every third pixel to keep processing inexpensive.
+    sampled = pixels[::3, ::3, :3].astype(np.int16)
+    red = sampled[:, :, 0]
+    green = sampled[:, :, 1]
+    blue = sampled[:, :, 2]
+    mask = (
+        (blue > red * 1.22)
+        & (blue > green * 1.04)
+        & ((blue - red) > 24)
     )
-    rows = csv.DictReader(io.StringIO(result.stdout), delimiter="\t")
-    words = []
-    for row in rows:
-        text = (row.get("text") or "").strip()
-        if not text:
-            continue
-        try:
-            confidence = float(row["conf"])
-            left, top = int(row["left"]), int(row["top"])
-            width, height = int(row["width"]), int(row["height"])
-        except (KeyError, TypeError, ValueError):
-            continue
-        words.append({
-            "text": text,
-            "confidence": confidence,
-            "left": left,
-            "top": top,
-            "width": width,
-            "height": height,
-        })
-    return words
+    ys, xs = np.nonzero(mask)
+    if len(xs) < 100:
+        return None
+    return (
+        float(xs.mean() * 3 / pixels.shape[1]),
+        float(ys.mean() * 3 / pixels.shape[0]),
+    )
 
 
 def _normalise_resource_value(text):
     value = text.replace(" ", "").replace("O", "0").replace("o", "0")
     value = value.replace("I", "1").replace("l", "1")
-    if re.fullmatch(r"\+\d{1,2}", value):
-        return value
-    return None
-
+    return value if re.fullmatch(r"\+\d{1,2}", value) else None
 
 
 def _resource_labels(words):
@@ -92,62 +90,47 @@ def _resource_labels(words):
         if re.fullmatch(r"\d{1,2}", digits):
             combined = dict(word)
             combined["text"] = "+" + digits
-            combined["confidence"] = min(word["confidence"], following["confidence"])
-            combined["width"] = following["left"] + following["width"] - word["left"]
+            combined["width"] = (
+                following["left"] + following["width"] - word["left"]
+            )
             yield combined, "+" + digits
 
 
-def _blue_territory_centroid(image):
-    """Return the centre of the blue player-territory tint, or None."""
-    image = image.convert("RGB")
-    # Sample at a reduced resolution to keep the scan inexpensive.
-    image.thumbnail((800, 800))
-    total_x = total_y = count = 0
-    for y in range(image.height):
-        for x in range(image.width):
-            red, green, blue = image.getpixel((x, y))
-            if blue > red * 1.22 and blue > green * 1.04 and blue - red > 24:
-                total_x += x
-                total_y += y
-                count += 1
-    if count < 100:
-        return None
-    scale_x = image.width
-    scale_y = image.height
-    return (total_x / count / scale_x, total_y / count / scale_y)
-
-
-def detect_resource_points(image_path, value_categories=None, min_confidence=35):
-    """Detect resource labels and number each category from the blue base.
-
-    Coordinates are normalised to the supplied screenshot. Each OCR value is
-    treated as the label for the icon immediately to its left, so the returned
-    target is offset left from the text centre.
-    """
-    image_path = Path(image_path)
-    if not image_path.is_file():
-        raise FileNotFoundError(image_path)
+def detect_resource_points(value_categories=None, min_confidence=0):
+    """OCR the full primary screen and number resource points from blue base."""
+    reader = _create_reader()
+    contents = reader.read_screen()
+    image = contents.screenshot
+    image_width, image_height = image.width, image.height
+    base = _blue_territory_centroid(image)
+    if base is None:
+        raise ValueError(
+            "Could not identify the blue player territory. Make sure the "
+            "tactical map and blue base are visible on the primary screen."
+        )
 
     categories = dict(DEFAULT_VALUE_CATEGORIES)
     if value_categories:
         categories.update(value_categories)
 
-    with Image.open(str(image_path)) as image:
-        image_width, image_height = image.size
-        base = _blue_territory_centroid(image)
-
-    if base is None:
-        raise ValueError(
-            "Could not identify the blue player territory. Make sure the "
-            "tactical map and blue base are visible in the screenshot."
-        )
+    words = []
+    for line in contents.result.lines:
+        for item in line.words:
+            words.append({
+                "text": item.text.strip(),
+                "left": int(item.left),
+                "top": int(item.top),
+                "width": int(item.width),
+                "height": int(item.height),
+                # Talon's native OCR API does not expose per-word confidence.
+                "confidence": 100.0,
+            })
 
     candidates = []
-    for word, value in _resource_labels(_ocr_words(image_path)):
+    for word, value in _resource_labels(words):
         category = categories.get(value)
         if not category or word["confidence"] < min_confidence:
             continue
-        # The icon is directly to the left of the value text in the game UI.
         icon_x = max(0, word["left"] - max(8, round(word["height"] * 0.9)))
         icon_y = word["top"] + word["height"] // 2
         candidates.append({
@@ -166,7 +149,9 @@ def detect_resource_points(image_path, value_categories=None, min_confidence=35)
 
     grouped = defaultdict(list)
     for point in candidates:
-        distance = ((point["x"] - base[0]) ** 2 + (point["y"] - base[1]) ** 2) ** 0.5
+        distance = (
+            (point["x"] - base[0]) ** 2 + (point["y"] - base[1]) ** 2
+        ) ** 0.5
         grouped[point["category"]].append((distance, point))
 
     detected = []
@@ -183,6 +168,7 @@ def detect_resource_points(image_path, value_categories=None, min_confidence=35)
                 "confidence": round(point["confidence"], 1),
                 "detectedValue": point["value"],
             })
+
     return {
         "imageSize": [image_width, image_height],
         "blueBase": [round(base[0], 6), round(base[1], 6)],
@@ -190,15 +176,7 @@ def detect_resource_points(image_path, value_categories=None, min_confidence=35)
         "warnings": [
             "Victory-point stars are not detected by this experimental pass.",
             "Resource categories currently use the values in the clean reference map.",
+            "Talon native OCR does not provide per-word confidence scores.",
             "Review the detected points before enabling voice-command targeting.",
         ],
     }
-
-
-def capture_tactical_map(path):
-    """Capture the current desktop to a PNG for the detector."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    image = ImageGrab.grab()
-    image.save(str(path), format="PNG")
-    return path
