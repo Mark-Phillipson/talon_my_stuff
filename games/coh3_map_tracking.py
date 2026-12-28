@@ -165,7 +165,6 @@ def _paint_map_labels(canvas):
     padding = 6
     gap = 9
     placed = []
-    anchors = []
 
     points = sorted(
         _point_entries(),
@@ -175,6 +174,13 @@ def _paint_map_labels(canvas):
             point["id"],
         ),
     )
+    anchors = [
+        (
+            round(left + point["x"] * width),
+            round(top + point["y"] * height),
+        )
+        for point in points
+    ]
     for point in points:
         x = round(left + point["x"] * width)
         y = round(top + point["y"] * height)
@@ -220,17 +226,23 @@ def _paint_map_labels(canvas):
             label_x, label_y = valid[0]
         else:
             # Dense clusters may have no collision-free slot. Choose the
-            # candidate with the least overlap rather than stacking labels.
-            label_x, label_y = candidates[0]
-            label_x = max(2, min(label_x, bounds["right"] - box_w - 2))
-            label_y = max(2, min(label_y, bounds["bottom"] - box_h - 2))
+            # candidate that overlaps the fewest existing labels.
+            scored = []
+            for candidate_x, candidate_y in candidates:
+                candidate_x = max(2, min(candidate_x, bounds["right"] - box_w - 2))
+                candidate_y = max(2, min(candidate_y, bounds["bottom"] - box_h - 2))
+                candidate_rect = (candidate_x, candidate_y, box_w, box_h)
+                collision_count = sum(
+                    overlaps(candidate_rect, existing) for existing in placed
+                )
+                scored.append((collision_count, candidate_x, candidate_y))
+            _, label_x, label_y = min(scored)
 
         canvas.paint.color = "000000"
         canvas.draw_rect(Rect(label_x, label_y, box_w, box_h))
         canvas.paint.color = "FFFF00"
         canvas.draw_text(text, label_x + padding, label_y + box_h - padding)
         placed.append((label_x, label_y, box_w, box_h))
-        anchors.append((x, y))
 
 
 def _refresh_labels():
