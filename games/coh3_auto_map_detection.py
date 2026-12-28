@@ -138,13 +138,13 @@ def detect_resource_points(value_categories=None, min_confidence=0):
     base = _blue_territory_centroid(image)
 
     # OCR only the area around the coloured territories. This excludes
-    # unrelated HUD/warning text and enlarges the small resource labels 3x.
+    # unrelated HUD/warning text while retaining native Talon image handling.
     search_bounds = _resource_search_bounds(image)
     contents = reader.read_image(
         image.crop(search_bounds),
         bounding_box=search_bounds,
     )
-    print(f"[COH3 map OCR] search region: {search_bounds}; resize factor: 3")
+    print(f"[COH3 map OCR] search region: {search_bounds}; resize factor: 1 (native)")
     if base is None:
         raise ValueError(
             "Could not identify the blue player territory. Make sure the "
