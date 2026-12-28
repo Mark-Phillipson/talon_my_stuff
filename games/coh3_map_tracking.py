@@ -438,10 +438,6 @@ class Actions:
             raise ValueError("Provide a name for this map")
         MAP_DIR.mkdir(parents=True, exist_ok=True)
         path = MAP_DIR / f"{_slug(map_name)}.json"
-        if path.exists():
-            raise ValueError(
-                f"A map named '{map_name}' already exists. Load it, or choose a new name."
-            )
 
         try:
             detector_path = Path(__file__).with_name("coh3_auto_map_detection.py")
