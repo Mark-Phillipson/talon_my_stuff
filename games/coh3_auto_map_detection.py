@@ -123,71 +123,97 @@ def _resource_search_bounds(image):
 
 
 def _detect_victory_stars(image, base):
-    """Detect isolated five-point victory stars in the tactical-map viewport."""
+    """Find filled five-point star glyphs using a small image-shape template.
+
+    The tactical-map viewport is a large angled quadrilateral. Its bright
+    boundary can form misleading corners, so connected-component shape tests
+    are unreliable when a victory star touches that boundary. This detector
+    scores the local filled-star silhouette instead: bright pixels should fill
+    a five-point polygon, while the surrounding ring should remain darker.
+    """
     pixels = np.asarray(image)
     if pixels.ndim != 3 or pixels.shape[2] < 3:
         return []
     height, width = pixels.shape[:2]
     left, top = int(width * 0.20), int(height * 0.08)
     right, bottom = int(width * 0.80), int(height * 0.92)
-    rgb = pixels[top:bottom:2, left:right:2, :3].astype(np.int16)
-    mask = (rgb.min(axis=2) > 205) & ((rgb.max(axis=2) - rgb.min(axis=2)) < 48)
-    # Label 8-connected bright components without requiring OpenCV or Pillow.
-    seen = np.zeros(mask.shape, dtype=bool)
-    rows, cols = mask.shape
-    found = []
-    for y in range(rows):
-        for x in np.flatnonzero(mask[y]):
-            if seen[y, x]:
-                continue
-            stack = [(int(y), int(x))]
-            seen[y, x] = True
-            points = []
-            while stack:
-                cy, cx = stack.pop()
-                points.append((cy, cx))
-                for ny in range(max(0, cy - 1), min(rows, cy + 2)):
-                    for nx in range(max(0, cx - 1), min(cols, cx + 2)):
-                        if mask[ny, nx] and not seen[ny, nx]:
-                            seen[ny, nx] = True
-                            stack.append((ny, nx))
-            if not 34 <= len(points) <= 180:
-                continue
-            ys = np.array([p[0] for p in points], dtype=float)
-            xs = np.array([p[1] for p in points], dtype=float)
-            bw, bh = xs.max() - xs.min() + 1, ys.max() - ys.min() + 1
-            if not 0.78 <= bw / max(1, bh) <= 1.28 or not 7 <= bw <= 18 or not 7 <= bh <= 18:
-                continue
-            # Filled star glyphs occupy substantially more of their bounding
-            # box than the thin strokes of the viewport outline.
-            if len(points) / float(bw * bh) < 0.30:
-                continue
-            cx, cy = xs.mean(), ys.mean()
-            angles = (np.arctan2(ys - cy, xs - cx) + 2 * np.pi) % (2 * np.pi)
-            radii = np.hypot(xs - cx, ys - cy)
-            bins = np.minimum(35, (angles * 36 / (2 * np.pi)).astype(int))
-            outer = np.zeros(36)
-            for bin_id, radius in zip(bins, radii):
-                outer[bin_id] = max(outer[bin_id], radius)
-            peaks = sum(
-                outer[i] > outer[(i - 1) % 36] * 1.12
-                and outer[i] > outer[(i + 1) % 36] * 1.12
-                for i in range(36)
+    # Work at half resolution; the star symbols remain large enough to match.
+    rgb = pixels[top:bottom:2, left:right:2, :3].astype(np.float32)
+    grey = rgb.mean(axis=2)
+    bright = grey >= 185
+    rows, cols = grey.shape
+
+    templates = []
+    for radius in (4, 5, 6, 7):
+        vertices = []
+        for index in range(10):
+            angle = -np.pi / 2 + index * np.pi / 5
+            distance = radius if index % 2 == 0 else radius * 0.43
+            vertices.append((distance * np.cos(angle), distance * np.sin(angle)))
+        yy, xx = np.mgrid[-radius:radius + 1, -radius:radius + 1]
+        inside = np.zeros(xx.shape, dtype=bool)
+        # Ray-casting point-in-polygon test for the filled star silhouette.
+        for index, (vx, vy) in enumerate(vertices):
+            nx, ny = vertices[(index + 1) % 10]
+            crosses = ((vy > yy) != (ny > yy)) & (
+                xx < (nx - vx) * (yy - vy) / ((ny - vy) or 1e-9) + vx
             )
-            if peaks == 5:
-                found.append({
-                    "x": (left + cx * 2) / width,
-                    "y": (top + cy * 2) / height,
-                })
-    # Keep only stars well inside the map. The current-view rectangle can
-    # overlap the viewport edges, so its bright outline must not become a map
-    # point merely because a corner resembles a radial peak.
-    found = [p for p in found if 0.25 <= p["x"] <= 0.75 and 0.12 <= p["y"] <= 0.88]
-    found.sort(key=lambda p: (p["x"] - base[0]) ** 2 + (p["y"] - base[1]) ** 2)
+            inside ^= crosses
+        distance = np.hypot(xx, yy)
+        ring = (distance >= radius + 1) & (distance <= radius + 2)
+        templates.append((radius, inside, ring, xx, yy))
+
+    # A bright centre is a useful cheap first-stage filter. Keep the scan
+    # bounded to the central map viewport rather than the surrounding HUD.
+    candidate_y, candidate_x = np.nonzero(bright)
+    candidates = []
+    for cy, cx in zip(candidate_y, candidate_x):
+        if cy < 9 or cx < 9 or cy >= rows - 9 or cx >= cols - 9:
+            continue
+        best = None
+        for radius, inside, ring, xx, yy in templates:
+            y0, y1 = cy - radius, cy + radius + 1
+            x0, x1 = cx - radius, cx + radius + 1
+            patch = grey[y0:y1, x0:x1]
+            patch_bright = patch >= 185
+            fill = float(patch_bright[inside].mean())
+            inner_level = float(patch[inside].mean())
+            outer_level = float(patch[ring].mean()) if ring.any() else 0.0
+            contrast = inner_level - outer_level
+            score = fill * 100 + contrast * 0.35
+            if fill >= 0.68 and inner_level >= 185 and contrast >= 28:
+                if best is None or score > best[0]:
+                    best = (score, radius)
+        if best is not None:
+            candidates.append((best[0], cx, cy, best[1]))
+
+    # Non-maximum suppression collapses the many overlapping template hits
+    # around each physical star into one centre.
+    candidates.sort(reverse=True)
+    accepted = []
+    for score, cx, cy, radius in candidates:
+        if any((cx - ax) ** 2 + (cy - ay) ** 2 < 8 ** 2
+               for _, ax, ay, _ in accepted):
+            continue
+        accepted.append((score, cx, cy, radius))
+
+    found = []
+    for _, cx, cy, _ in accepted:
+        x = (left + cx * 2) / width
+        y = (top + cy * 2) / height
+        # Keep candidates within the map itself. The outer current-view
+        # rectangle and its corners must never become victory-point targets.
+        if not 0.25 <= x <= 0.75 or not 0.12 <= y <= 0.88:
+            continue
+        found.append({"x": x, "y": y})
+
+    found.sort(key=lambda point: (
+        (point["x"] - base[0]) ** 2 + (point["y"] - base[1]) ** 2
+    ))
     return [{
         "id": f"V{i}", "spoken": f"victory point {i}", "category": "victory",
-        "x": round(p["x"], 6), "y": round(p["y"], 6), "confidence": 80.0,
-    } for i, p in enumerate(found, 1)]
+        "x": round(point["x"], 6), "y": round(point["y"], 6), "confidence": 80.0,
+    } for i, point in enumerate(found, 1)]
 
 def _normalise_resource_value(text):
     value = text.replace(" ", "").replace("O", "0").replace("o", "0")
