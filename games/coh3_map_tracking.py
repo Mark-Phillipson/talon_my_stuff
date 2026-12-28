@@ -534,7 +534,7 @@ class Actions:
                 matches.add(point["id"])
                 continue
 
-            point_id_match = re.fullmatch(r"([A-Z])(\\d+)", point["id"])
+            point_id_match = re.fullmatch(r"([A-Z])(\d+)", point["id"])
             if point_id_match:
                 letter, number = point_id_match.groups()
                 prefix_word = prefixes.get(letter)
