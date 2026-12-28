@@ -130,6 +130,16 @@ def detect_resource_points(value_categories=None, min_confidence=0):
                 "confidence": 100.0,
             })
 
+    # Keep OCR diagnostics in the Talon log. This tells us whether the game
+    # labels are being read differently from the expected +8/+10/+16 format.
+    print("[COH3 map OCR] recognised words:")
+    for line in contents.result.lines:
+        line_text = " | ".join(
+            f"{item.text!r}@({int(item.left)},{int(item.top)})"
+            for item in line.words
+        )
+        print(f"[COH3 map OCR] {line_text}")
+
     candidates = []
     for word, value in _resource_labels(words):
         category = categories.get(value)
@@ -146,9 +156,11 @@ def detect_resource_points(value_categories=None, min_confidence=0):
         })
 
     if not candidates:
+        recognised = ", ".join(repr(word["text"]) for word in words[:80])
         raise ValueError(
-            "No recognised resource labels were found. Check that the "
-            "tactical map is open and the resource values are readable."
+            "No recognised resource labels were found. "
+            f"OCR saw {len(words)} words: {recognised or '<none>'}. "
+            "See [COH3 map OCR] lines in the Talon log for positions."
         )
 
     grouped = defaultdict(list)
