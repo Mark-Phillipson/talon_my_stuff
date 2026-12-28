@@ -1,115 +1,203 @@
 {
   "mapName": "crossroads",
-  "gameMode": "annihilation",
+  "gameMode": "victoryPoint",
   "tacticalMapBounds": {
-    "left": 370,
-    "top": 72,
-    "right": 1353,
-    "bottom": 970
+    "left": 0,
+    "top": 0,
+    "right": 1680,
+    "bottom": 1050
   },
   "points": {
     "munitions": [
       {
         "id": "M1",
-        "spoken": "am one",
-        "x": 0.377416,
-        "y": 0.555679
+        "spoken": [
+          "munitions one",
+          "mike one"
+        ],
+        "x": 0.439881,
+        "y": 0.530476
       },
       {
         "id": "M2",
-        "spoken": "am two",
-        "x": 0.474059,
-        "y": 0.769488
-      },
-      {
-        "id": "M3",
-        "spoken": "am three",
-        "x": 0.581892,
-        "y": 0.77951
+        "spoken": [
+          "munitions two",
+          "mike two"
+        ],
+        "x": 0.497024,
+        "y": 0.726667
       },
       {
         "id": "M4",
-        "spoken": "am four",
-        "x": 0.589013,
-        "y": 0.463252
+        "spoken": [
+          "munitions four",
+          "mike four"
+        ],
+        "x": 0.559524,
+        "y": 0.734286
       },
       {
         "id": "M5",
-        "spoken": "five",
-        "x": 0.388606,
-        "y": 0.218263
+        "spoken": [
+          "munitions five",
+          "mike five"
+        ],
+        "x": 0.565,
+        "y": 0.468
       },
       {
         "id": "M6",
-        "spoken": "am six",
-        "x": 0.467955,
-        "y": 0.190423
+        "spoken": [
+          "munitions six",
+          "mike six"
+        ],
+        "x": 0.480357,
+        "y": 0.418095
+      },
+      {
+        "id": "M8",
+        "spoken": [
+          "munitions eight",
+          "mike eight"
+        ],
+        "x": 0.395,
+        "y": 0.323
+      },
+      {
+        "id": "M9",
+        "spoken": [
+          "munitions nine",
+          "mike nine"
+        ],
+        "x": 0.449,
+        "y": 0.253
+      },
+      {
+        "id": "M10",
+        "spoken": [
+          "men",
+          "mike one zero"
+        ],
+        "x": 0.494048,
+        "y": 0.230476
       }
     ],
     "fuel": [
       {
         "id": "F1",
-        "spoken": "fuel one",
-        "x": 0.282808,
-        "y": 0.483296
+        "spoken": [
+          "f one",
+          "foxtrot one",
+          "fuel one",
+          "fox one"
+        ],
+        "x": 0.517857,
+        "y": 0.589524
       },
       {
         "id": "F2",
-        "spoken": "fuel two",
-        "x": 0.29705,
-        "y": 0.297327
+        "spoken": [
+          "f two",
+          "foxtrot two",
+          "fuel two",
+          "fox two"
+        ],
+        "x": 0.59881,
+        "y": 0.666667
       },
       {
         "id": "F3",
-        "spoken": "fuel three",
-        "x": 0.446592,
-        "y": 0.407572
+        "spoken": [
+          "three",
+          "foxtrot three",
+          "fuel three",
+          "fox three"
+        ],
+        "x": 0.385714,
+        "y": 0.482857
       },
       {
         "id": "F4",
-        "spoken": "fuel four",
-        "x": 0.503561,
-        "y": 0.611359
-      },
-      {
-        "id": "F5",
-        "spoken": "fuel five",
-        "x": 0.645982,
-        "y": 0.693764
-      },
-      {
-        "id": "F6",
-        "spoken": "fuel six",
-        "x": 0.690743,
-        "y": 0.51559
+        "spoken": [
+          "seven",
+          "foxtrot four",
+          "fuel four",
+          "fox four"
+        ],
+        "x": 0.625595,
+        "y": 0.505714
       }
     ],
     "manpower": [
       {
         "id": "P1",
-        "spoken": "manpower one",
-        "x": 0.44354,
-        "y": 0.655902
+        "spoken": [
+          "manpower one",
+          "papa one",
+          "pitt one"
+        ],
+        "x": 0.478571,
+        "y": 0.630476
       },
       {
         "id": "P2",
-        "spoken": "manpower two",
-        "x": 0.35707,
-        "y": 0.445434
+        "spoken": [
+          "manpower two",
+          "papa two",
+          "pitt two"
+        ],
+        "x": 0.428,
+        "y": 0.454
       },
       {
         "id": "P3",
-        "spoken": "manpower three",
-        "x": 0.612411,
-        "y": 0.556793
+        "spoken": [
+          "manpower three",
+          "papa three",
+          "pitt three"
+        ],
+        "x": 0.578571,
+        "y": 0.544762
       },
       {
         "id": "P4",
-        "spoken": "manpower four",
-        "x": 0.504578,
-        "y": 0.353007
+        "spoken": [
+          "manpower four",
+          "papa four",
+          "pitt four"
+        ],
+        "x": 0.518,
+        "y": 0.373
       }
     ],
-    "victory": []
+    "victory": [
+      {
+        "id": "V1",
+        "spoken": [
+          "victory one",
+          "victor one"
+        ],
+        "x": 0.560714,
+        "y": 0.661905
+      },
+      {
+        "id": "V2",
+        "spoken": [
+          "victory two",
+          "victor two"
+        ],
+        "x": 0.500595,
+        "y": 0.504762
+      },
+      {
+        "id": "V3",
+        "spoken": [
+          "victory three",
+          "victor three"
+        ],
+        "x": 0.439286,
+        "y": 0.354286
+      }
+    ]
   }
 }
