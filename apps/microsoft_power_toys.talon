@@ -20,6 +20,12 @@
     key(<)
     sleep(0.05)
     insert(text)
+^code walker$:
+    key(super-alt-space)
+    sleep(0.05)
+    key(backspace:10)
+    sleep(0.05)
+    key(<)
 ^code walker <user.text>$:
     key(super-alt-space)
     sleep(0.05)
