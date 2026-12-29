@@ -1,7 +1,5 @@
 """Git helpers exposed as global Talon actions."""
 
-from pathlib import Path
-
 from talon import Module, actions
 
 mod = Module()
@@ -15,14 +13,10 @@ class Actions:
         if not message:
             raise ValueError("Please dictate a commit message.")
 
-        repo_root = Path(__file__).resolve().parent.parent
-
         # Quote PowerShell single-quoted strings safely, including dictated apostrophes.
-        quoted_root = "'" + str(repo_root).replace("'", "''") + "'"
         quoted_message = "'" + message.replace("'", "''") + "'"
 
         command = (
-            f"Set-Location {quoted_root}; "
             "git add -A; "
             "if (git diff --cached --quiet) { "
             "Write-Host 'No uncommitted changes to commit.' "
