@@ -12,6 +12,17 @@ Add-Type -AssemblyName UIAutomationTypes
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
+
+public static class TrayNavigatorNativeWindow
+{
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern IntPtr FindWindow(string className, string windowName);
+}
+'@
+
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
 using System.Threading;
 
 [StructLayout(LayoutKind.Sequential)]
@@ -62,17 +73,17 @@ public static class TrayNavigatorContextMenu
 function Invoke-TrayRequest([string]$Action, [int]$Index) {
 if ($Action -eq "Discover" -or $Action -eq "Diagnose" -or $null -eq $script:trayElements) {
     $discoveryTimer = [System.Diagnostics.Stopwatch]::StartNew()
-    $root = [System.Windows.Automation.AutomationElement]::RootElement
+    # Resolve the known taskbar windows directly through Win32. Searching all
+    # desktop descendants with UI Automation is unnecessarily broad and slow.
     $targets = @("Shell_TrayWnd", "NotifyIconOverflowWindow")
     $windows = @()
     foreach ($className in $targets) {
-        $condition = [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::ClassNameProperty,
-            $className
-        )
-        $matches = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
-        foreach ($element in $matches) {
-            $windows += [pscustomobject]@{ ClassName = $className; Element = $element }
+        $handle = [TrayNavigatorNativeWindow]::FindWindow($className, $null)
+        if ($handle -ne [IntPtr]::Zero) {
+            $element = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
+            if ($null -ne $element) {
+                $windows += [pscustomobject]@{ ClassName = $className; Element = $element }
+            }
         }
     }
 
@@ -122,18 +133,16 @@ if ($Action -eq "Discover" -or $Action -eq "Diagnose" -or $null -eq $script:tray
             }
         }
     } else {
-        $root = [System.Windows.Automation.AutomationElement]::RootElement
         $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
         $targets = @("Shell_TrayWnd", "NotifyIconOverflowWindow")
         $windows = @()
         foreach ($className in $targets) {
-            $condition = [System.Windows.Automation.PropertyCondition]::new(
-                [System.Windows.Automation.AutomationElement]::ClassNameProperty,
-                $className
-            )
-            $matches = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
-            foreach ($element in $matches) {
-                $windows += [pscustomobject]@{ ClassName = $className; Element = $element }
+            $handle = [TrayNavigatorNativeWindow]::FindWindow($className, $null)
+            if ($handle -ne [IntPtr]::Zero) {
+                $element = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
+                if ($null -ne $element) {
+                    $windows += [pscustomobject]@{ ClassName = $className; Element = $element }
+                }
             }
         }
         
