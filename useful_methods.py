@@ -279,6 +279,16 @@ class Actions:
         """Normalize a spoken number and return it as an integer."""
         return int(actions.user.normalize_number_string(value))
 
+
+    def folder_walker_select_item(item_number: int):
+        """Reset the Folder Walker list selection and move to the requested 1-based item."""
+        if not 1 <= item_number <= 22:
+            raise ValueError("Folder Walker item number must be between 1 and 22")
+
+        actions.key("up:22")
+        for _ in range(item_number - 1):
+            actions.key("down")
+
     def folder_navigate(address: str):
         """Navigate to folder"""
         # Open the windows file explorer and navigate to the folder
