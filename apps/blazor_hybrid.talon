@@ -17,33 +17,33 @@ launcher [view]: key(alt-&)
 # The list contains at most 22 items.
 
 select folder <user.number_string>:
-    item_number = int(user.normalize_number_string(number_string))
+    item_number = user.normalize_number_string_to_int(number_string)
     key(up:22)
     repeat(item_number-1)
         key(down)
 
 open folder <user.number_string>:
-    item_number = int(user.normalize_number_string(number_string))
+    item_number = user.normalize_number_string_to_int(number_string)
     key(up:22)
     repeat(item_number-1)
         key(down)
     key(enter)
 
 select file <user.number_string>:
-    item_number = int(user.normalize_number_string(number_string))
+    item_number = user.normalize_number_string_to_int(number_string)
     key(up:22)
     repeat(item_number-1)
         key(down)
 
 open file <user.number_string>:
-    item_number = int(user.normalize_number_string(number_string))
+    item_number = user.normalize_number_string_to_int(number_string)
     key(up:22)
     repeat(item_number-1)
         key(down)
     key(enter)
 
 file actions <user.number_string>:
-    item_number = int(user.normalize_number_string(number_string))
+    item_number = user.normalize_number_string_to_int(number_string)
     key(up:22)
     repeat(item_number-1)
         key(down)
