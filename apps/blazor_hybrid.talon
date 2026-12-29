@@ -18,33 +18,23 @@ launcher [view]: key(alt-&)
 
 select folder <user.number_string>:
     item_number = user.normalize_number_string_to_int(number_string)
-    key(up:22)
-    for _ in range(item_number - 1):
-        key(down)
+    user.folder_walker_select_item(item_number)
 
 open folder <user.number_string>:
     item_number = user.normalize_number_string_to_int(number_string)
-    key(up:22)
-    for _ in range(item_number - 1):
-        key(down)
+    user.folder_walker_select_item(item_number)
     key(enter)
 
 select file <user.number_string>:
     item_number = user.normalize_number_string_to_int(number_string)
-    key(up:22)
-    for _ in range(item_number - 1):
-        key(down)
+    user.folder_walker_select_item(item_number)
 
 open file <user.number_string>:
     item_number = user.normalize_number_string_to_int(number_string)
-    key(up:22)
-    for _ in range(item_number - 1):
-        key(down)
+    user.folder_walker_select_item(item_number)
     key(enter)
 
 file actions <user.number_string>:
     item_number = user.normalize_number_string_to_int(number_string)
-    key(up:22)
-    for _ in range(item_number - 1):
-        key(down)
+    user.folder_walker_select_item(item_number)
     key(a)
