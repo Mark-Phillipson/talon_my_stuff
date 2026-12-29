@@ -275,6 +275,10 @@ class Actions:
         total += current
         return str(total)
 
+    def normalize_number_string_to_int(value: str) -> int:
+        """Normalize a spoken number and return it as an integer."""
+        return int(actions.user.normalize_number_string(value))
+
     def folder_navigate(address: str):
         """Navigate to folder"""
         # Open the windows file explorer and navigate to the folder
