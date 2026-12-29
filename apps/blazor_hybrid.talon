@@ -23,6 +23,7 @@ select folder <user.number_string>:
 open folder <user.number_string>:
     item_number = user.normalize_number_string_to_int(number_string)
     user.folder_walker_select_item(item_number)
+    sleep(30ms)
     key(enter)
 
 select file <user.number_string>:
@@ -32,9 +33,11 @@ select file <user.number_string>:
 open file <user.number_string>:
     item_number = user.normalize_number_string_to_int(number_string)
     user.folder_walker_select_item(item_number)
+    sleep(30ms)
     key(enter)
 
 file actions <user.number_string>:
     item_number = user.normalize_number_string_to_int(number_string)
     user.folder_walker_select_item(item_number)
+    sleep(30ms)
     key(a)

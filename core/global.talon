@@ -74,4 +74,11 @@ hold <user.key>: key("{key}:down")
 release <user.key>: key("{key}:up")
 
 drop down list: key(alt-down)
-wireless monitors: key(super-k)
+wireless monitors: 
+    key(super-k)
+    sleep(900ms)
+    key(tab)
+    sleep(30ms)
+    key(enter)
+    
+
