@@ -19,32 +19,32 @@ launcher [view]: key(alt-&)
 select folder <user.number_string>:
     item_number = user.normalize_number_string_to_int(number_string)
     key(up:22)
-    repeat(item_number-1)
+    for _ in range(item_number - 1):
         key(down)
 
 open folder <user.number_string>:
     item_number = user.normalize_number_string_to_int(number_string)
     key(up:22)
-    repeat(item_number-1)
+    for _ in range(item_number - 1):
         key(down)
     key(enter)
 
 select file <user.number_string>:
     item_number = user.normalize_number_string_to_int(number_string)
     key(up:22)
-    repeat(item_number-1)
+    for _ in range(item_number - 1):
         key(down)
 
 open file <user.number_string>:
     item_number = user.normalize_number_string_to_int(number_string)
     key(up:22)
-    repeat(item_number-1)
+    for _ in range(item_number - 1):
         key(down)
     key(enter)
 
 file actions <user.number_string>:
     item_number = user.normalize_number_string_to_int(number_string)
     key(up:22)
-    repeat(item_number-1)
+    for _ in range(item_number - 1):
         key(down)
     key(a)
