@@ -54,9 +54,7 @@
 			"pink": true,
 			"yellow": true,
 			"userColor1": true,
-			"userColor2": true,
-			"userColor3": true,
-			"userColor4": true
+			"userColor2": true
 		},
 		"cursorless.hatEnablement.shapes": {
 			"bolt": true,

@@ -6,7 +6,7 @@ and app.exe: t3 code (beta).exe
 # T3 Code uses a VS Code style editor. These commands call familiar editor
 # shortcuts so they remain useful across different T3 Code layouts.
 
-[T three] command: key(ctrl-shift-p)
+[T three] palette [command]: key(ctrl-k)
 [T three] quick open: key(ctrl-p)
 [T three] save: key(ctrl-s)
 [T three] save all: key(ctrl-k), key(s)
@@ -28,5 +28,3 @@ and app.exe: t3 code (beta).exe
 [T three] toggle panel: key(ctrl-j)
 [T three] focus editor: key(esc)
 
-[T three] accept: key(enter)
-[T three] dismiss: key(esc)
