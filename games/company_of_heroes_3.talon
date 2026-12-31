@@ -756,7 +756,7 @@ battle group three:
     sleep(30ms)
     mouse_click(0)
 war cry:
-    mouse_move(1194, 4)
+    mouse_move(1195, 432)
     sleep(30ms)
     mouse_click(0)
 valor:
