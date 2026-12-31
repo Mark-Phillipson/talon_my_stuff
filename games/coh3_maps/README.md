@@ -19,10 +19,11 @@ Each map has its own JSON file in this folder. The Python helper
    - **record map point fuel spoken as fox one**
    - **record map point manpower spoken as papa one**
    - **record map point victory spoken as victory one**
+   - **record map point green cover spoken as green cover one**
 6. To use an existing profile, say **load map** followed by its map name.
 
 The phrase in `spoken` is the phrase Talon should recognise for that point.
-It is deliberately separate from the stable ID (`M1`, `F1`, `P1`, `V1`).
+It is deliberately separate from the stable ID (`M1`, `F1`, `P1`, `V1`, `G1`).
 You can change the phrase in the JSON file if a different phrase works better
 with your voice recognition setup. Spoken phrases must be unique within a map.
 
@@ -34,8 +35,10 @@ relative to that rectangle. This allows the same map points to be positioned
 when the tactical map is shown at a different screen size or location.
 
 The map mode is stored as `annihilation` or `victoryPoint`. Annihilation maps
-reject victory-point captures. Each category is a list, so maps can have any
-number of points, including none.
+reject victory-point captures. Green cover points are stored as `green_cover`
+and can be targeted with commands such as **move to green cover three**,
+**hold green cover nine**, or **capture all green cover with group one**. Each
+category is a list, so maps can have any number of points, including none.
 
 ## Current implementation scope
 

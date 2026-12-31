@@ -20,12 +20,13 @@ mod.list("coh3_point", desc="Configured spoken phrases for map points")
 mod.list("coh3_category", desc="COH3 map point categories")
 
 MAP_DIR = Path(__file__).parent / "coh3_maps"
-CATEGORIES = ("munitions", "fuel", "manpower", "victory")
+CATEGORIES = ("munitions", "fuel", "manpower", "victory", "green_cover")
 CATEGORY_PREFIX = {
     "munitions": "M",
     "fuel": "F",
     "manpower": "P",
     "victory": "V",
+    "green_cover": "G",
 }
 KEYBOARD_NAME = "coh3_map_points"
 
@@ -384,6 +385,7 @@ def _update_talon_lists():
                 "F": "fox",
                 "P": "pitt",
                 "V": "victor",
+                "G": "green cover",
             }.get(letter)
             if spoken_prefix:
                 alias = f"{spoken_prefix} {_number_to_words(number)}"
@@ -402,6 +404,9 @@ def _update_talon_lists():
         "power": "manpower",
         "man power": "manpower",
         "victory": "victory",
+        "green cover": "green_cover",
+        "green covers": "green_cover",
+        "cover": "green_cover",
     }
 
 
@@ -577,6 +582,7 @@ class Actions:
             "F": "fox",
             "P": "pitt",
             "V": "victor",
+            "G": "green cover",
         }
 
         matches = set()

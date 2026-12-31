@@ -1,0 +1,176 @@
+{
+  "mapName": "rail yard",
+  "gameMode": "victoryPoint",
+  "tacticalMapBounds": {
+    "left": 0,
+    "top": 0,
+    "right": 1680,
+    "bottom": 1050
+  },
+  "points": {
+    "munitions": [
+      {
+        "id": "M1",
+        "spoken": [
+          "munitions one",
+          "mike one"
+        ],
+        "x": 0.497619,
+        "y": 0.319048
+      },
+      {
+        "id": "M2",
+        "spoken": [
+          "munitions two",
+          "mike two"
+        ],
+        "x": 0.523214,
+        "y": 0.414286
+      },
+      {
+        "id": "M3",
+        "spoken": [
+          "munitions three",
+          "mike three"
+        ],
+        "x": 0.33631,
+        "y": 0.61619
+      },
+      {
+        "id": "M4",
+        "spoken": [
+          "munitions four",
+          "mike four"
+        ],
+        "x": 0.471429,
+        "y": 0.609524
+      },
+      {
+        "id": "M5",
+        "spoken": [
+          "munitions five",
+          "mike five"
+        ],
+        "x": 0.666071,
+        "y": 0.414286
+      },
+      {
+        "id": "M6",
+        "spoken": [
+          "munitions six",
+          "mike six"
+        ],
+        "x": 0.507143,
+        "y": 0.713333
+      }
+    ],
+    "fuel": [
+      {
+        "id": "F1",
+        "spoken": [
+          "fuel one",
+          "fox one"
+        ],
+        "x": 0.425,
+        "y": 0.494286
+      },
+      {
+        "id": "F2",
+        "spoken": [
+          "fuel two",
+          "fox two"
+        ],
+        "x": 0.580952,
+        "y": 0.318095
+      },
+      {
+        "id": "F3",
+        "spoken": [
+          "fuel three",
+          "fox three"
+        ],
+        "x": 0.419048,
+        "y": 0.694286
+      },
+      {
+        "id": "F4",
+        "spoken": [
+          "fuel four",
+          "fox four"
+        ],
+        "x": 0.566071,
+        "y": 0.54381
+      }
+    ],
+    "manpower": [
+      {
+        "id": "P1",
+        "spoken": [
+          "manpower one",
+          "pitt one"
+        ],
+        "x": 0.464881,
+        "y": 0.387619
+      },
+      {
+        "id": "P2",
+        "spoken": [
+          "manpower two",
+          "pitt two"
+        ],
+        "x": 0.39881,
+        "y": 0.582857
+      },
+      {
+        "id": "P3",
+        "spoken": [
+          "manpower three",
+          "pitt three"
+        ],
+        "x": 0.530357,
+        "y": 0.654286
+      },
+      {
+        "id": "P4",
+        "spoken": [
+          "manpower four",
+          "pitt four"
+        ],
+        "x": 0.59881,
+        "y": 0.431429
+      }
+    ],
+    "victory": [
+      {
+        "id": "V1",
+        "spoken": [
+          "victory one",
+          "victor one",
+          "vest one"
+        ],
+        "x": 0.543452,
+        "y": 0.349524
+      },
+      {
+        "id": "V2",
+        "spoken": [
+          "victory two",
+          "victor two",
+          "vest two"
+        ],
+        "x": 0.496429,
+        "y": 0.520952
+      },
+      {
+        "id": "V3",
+        "spoken": [
+          "victory three",
+          "victor three",
+          "vest three"
+        ],
+        "x": 0.454762,
+        "y": 0.665714
+      }
+    ]
+  }
+}

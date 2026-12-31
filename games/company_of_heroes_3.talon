@@ -721,6 +721,10 @@ capture all {user.coh3_category} [with] group <user.number_string>:
     key(number_string)
     sleep(30ms)
     user.coh3_capture_category(coh3_category)
+move to {user.coh3_point}:
+    user.coh3_capture_point(coh3_point)
+hold {user.coh3_point}:
+    user.coh3_capture_point(coh3_point)
 dismiss overlay:
     user.coh3_dismiss_overlay()
     sleep(30ms)
@@ -746,7 +750,7 @@ battle group two:
     sleep(30ms)
     mouse_click(0)
 battle group three:
-    mouse_move(1641, 651)
+    mouse_move(1641, 701)
     sleep(30ms)
     mouse_click(0)
 pick one:
