@@ -15,8 +15,8 @@
           "munitions one",
           "mike one"
         ],
-        "x": 0.439881,
-        "y": 0.530476
+        "x": 0.441667,
+        "y": 0.54381
       },
       {
         "id": "M2",
@@ -197,6 +197,66 @@
         ],
         "x": 0.439286,
         "y": 0.354286
+      }
+    ],
+    "green_cover": [
+      {
+        "id": "G1",
+        "spoken": [
+          "green cover one",
+          "golf one"
+        ],
+        "x": 0.439881,
+        "y": 0.529524
+      },
+      {
+        "id": "G2",
+        "spoken": [
+          "green cover two",
+          "golf two"
+        ],
+        "x": 0.455952,
+        "y": 0.499048
+      },
+      {
+        "id": "G3",
+        "spoken": [
+          "green cover three"
+        ],
+        "x": 0.47619,
+        "y": 0.572381
+      },
+      {
+        "id": "G4",
+        "spoken": [
+          "green cover four"
+        ],
+        "x": 0.508333,
+        "y": 0.54381
+      },
+      {
+        "id": "G5",
+        "spoken": [
+          "green cover five"
+        ],
+        "x": 0.610714,
+        "y": 0.695238
+      },
+      {
+        "id": "G6",
+        "spoken": [
+          "green cover six"
+        ],
+        "x": 0.573214,
+        "y": 0.722857
+      },
+      {
+        "id": "G7",
+        "spoken": [
+          "green cover seven"
+        ],
+        "x": 0.490476,
+        "y": 0.481905
       }
     ]
   }

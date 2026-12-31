@@ -693,6 +693,8 @@ map capture:
     user.coh3_load_map("crossroads")
     key(m)
     user.coh3_show_command_overlay()
+tactical map:
+    user.coh3_open_tactical_map()
 #example map capture crossroads
 map capture {user.coh3_map}:
     user.coh3_load_map(coh3_map)
@@ -722,9 +724,9 @@ capture all {user.coh3_category} [with] group <user.number_string>:
     sleep(30ms)
     user.coh3_capture_category(coh3_category)
 move to {user.coh3_point}:
-    user.coh3_capture_point(coh3_point)
+    user.coh3_move_to_point(coh3_point)
 hold {user.coh3_point}:
-    user.coh3_capture_point(coh3_point)
+    user.coh3_move_to_point(coh3_point)
 dismiss overlay:
     user.coh3_dismiss_overlay()
     sleep(30ms)
@@ -753,43 +755,43 @@ battle group three:
     mouse_move(1641, 701)
     sleep(30ms)
     mouse_click(0)
-pick one:
-    mouse_move(1195, 435)
+war cry:
+    mouse_move(1194, 4)
     sleep(30ms)
     mouse_click(0)
-pick two:
-    mouse_move(1310, 440)
+valor:
+    mouse_move(1309, 440)
     sleep(30ms)
     mouse_click(0)
-pick three:
-    mouse_move(1469, 440)
+heavy mortar:
+    mouse_move(1407, 44)
     sleep(30ms)
     mouse_click(0)
-pick four:
-    mouse_move(1254, 557)
+[artillery] saturation:
+    mouse_move(1527, 430)
     sleep(30ms)
     mouse_click(0)
-pick five:
-    mouse_move(1410, 562)
+gurkha rifles:
+    mouse_move(1250, 554)
     sleep(30ms)
     mouse_click(0)
-pick six:
-    mouse_move(1524, 564)
+air burst:
+    mouse_move(1463, 560)
     sleep(30ms)
     mouse_click(0)
-pick seven:
-    mouse_move(1196, 690)
+pillage:
+    mouse_move(1200, 681)
     sleep(30ms)
     mouse_click(0)
-pick eight:
-    mouse_move(1310, 688)
+volunteer infantry:
+    mouse_move(1307, 684)
     sleep(30ms)
     mouse_click(0)
-pick nine:
-    mouse_move(1409, 684)
+perimeter [monitor]:
+    mouse_move(1410, 687)
     sleep(30ms)
     mouse_click(0)
-pick ten:
-    mouse_move(1524, 690)
+[artillery] emplacement:
+    mouse_move(1520, 690)
     sleep(30ms)
     mouse_click(0)

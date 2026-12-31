@@ -115,7 +115,9 @@ def _validate_map(data):
     if not isinstance(points, dict):
         raise ValueError("Map configuration requires a points object")
     for category in CATEGORIES:
-        entries = points.get(category, [])
+        # Older saved profiles predate newer point categories. Add empty lists
+        # in memory so recording those categories works without recreating maps.
+        entries = points.setdefault(category, [])
         if not isinstance(entries, list):
             raise ValueError(f"{category} must be a list")
         for point in entries:
@@ -194,10 +196,11 @@ def _paint_command_annotations(canvas, bounds):
             "GROUP: capture <point> with group <number>",
             "EXAMPLE: capture fox two with group one",
         ]),
-        (bounds["left"] + gap, bounds["bottom"] - (4 * line_height + 2 * padding) - gap, [
+        (bounds["left"] + gap, bounds["bottom"] - (5 * line_height + 2 * padding) - gap, [
             "RECORD: record map point <category> spoken as <name>",
-            "EXAMPLE: record map point fuel spoken as fox one",
-            "ALL: capture all <category> with group <number>",
+            "EXAMPLE: record map point green cover spoken as green cover one",
+            "MOVE TO / HOLD: <point> (e.g. green cover one)",
+            "CAPTURE ALL: capture all <resource> with group <number>",
             "EXAMPLE: capture all fuel with group one",
         ]),
         (bounds["right"] - 650 - gap, bounds["bottom"] - (4 * line_height + 2 * padding) - gap, [
@@ -624,7 +627,7 @@ class Actions:
         raise ValueError(f"Unknown map point: {point_id}")
 
     def coh3_capture_point(point_id: str):
-        """Shift-right-click a single point on the tactical map."""
+        """Shift-right-click a single capture point on the tactical map."""
         x, y = _coh3_point_screen_position(point_id)
         print(f"Capturing point {point_id} at screen position ({x}, {y})")
         actions.mouse_move(x, y)
@@ -636,12 +639,29 @@ class Actions:
         actions.key("shift:up")
         actions.app.notify(f"Shift right-clicked {point_id}")
 
+    def coh3_move_to_point(point_id: str):
+        """Right-click a map point to move units there (including green cover)."""
+        x, y = _coh3_point_screen_position(point_id)
+        actions.mouse_move(x, y)
+        actions.sleep("20ms")
+        actions.mouse_click(1)
+        actions.app.notify(f"Move order sent to {point_id}")
+
+    def coh3_open_tactical_map():
+        """Open the tactical map with the most recently loaded map profile."""
+        if _current_data is None:
+            actions.user.coh3_load_map("crossroads")
+        actions.key("m")
+        actions.user.coh3_show_command_overlay()
+
     def coh3_capture_category(category: str):
         """Shift-right-click every point in a category on the tactical map."""
         if _current_data is None:
             raise ValueError("Create or load a map first")
         if category not in CATEGORIES:
             raise ValueError(f"Unknown point category: {category}")
+        if category == "green_cover":
+            raise ValueError("Green cover is a destination, not a capture objective")
         for point in _current_data["points"].get(category, []):
             actions.user.coh3_capture_point(point["id"])
 
@@ -874,8 +894,9 @@ class Actions:
     def coh3_dismiss_overlay():
         """Hide map point markers and close the command overlay."""
         _clear_map_labels()
-        if gui_heroes_commands.showing:
-            gui_heroes_commands.hide()
+        gui = globals().get("gui_heroes_commands")
+        if gui is not None and gui.showing:
+            gui.hide()
         actions.app.notify("COH3 overlay dismissed")
 
     def coh3_hide_command_overlay():
