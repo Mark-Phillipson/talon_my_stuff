@@ -391,9 +391,9 @@ async def _render(ui):
                 async with scroll_ui.horizontal():
                     scroll_ui.add_space(16)
                     if _level == "commands":
-                        # Put Copy before the display-value button, matching
-                        # the spoken command order. Keep the columns aligned
-                        # when a row is outside the first ten copy buttons.
+                        # Keep the Copy and snippet columns aligned. Put each
+                        # shortcut after the snippet button so it never shifts
+                        # the snippet column from row to row.
                         if index < MAX_COPY_BUTTONS:
                             copy_symbols = ("!", "£", "$", "(", ")", "*", "%", "+")
                             copy_key = copy_symbols[index]
@@ -401,6 +401,16 @@ async def _render(ui):
                                 egui.Button(egui.RichText("Copy").color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(45, 95, 135)).min_size(egui.vec2(82, 46))
                             ).clicked():
                                 _schedule_copy_snippet(_language, _category, value)
+                        else:
+                            # egui adds its normal item spacing after the Copy
+                            # button too, so include that gap in the reserved
+                            # column width for rows without a Copy button.
+                            scroll_ui.add_space(90)
+                        if scroll_ui.add(
+                            egui.Button(egui.RichText(label).color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(40, 110, 75)).min_size(egui.vec2(280, 46))
+                        ).clicked():
+                            _select(value)
+                        if index < MAX_COPY_BUTTONS:
                             async with egui.Frame.none().fill(
                                 egui.Color32.from_rgb(55, 58, 64)
                             ).inner_margin(6).show() as shortcut_frame:
@@ -410,12 +420,6 @@ async def _render(ui):
                                     .size(19)
                                     .strong()
                                 )
-                        else:
-                            scroll_ui.add_space(140)
-                        if scroll_ui.add(
-                            egui.Button(egui.RichText(label).color(egui.Color32.white()).size(18).strong()).fill(egui.Color32.from_rgb(40, 110, 75)).min_size(egui.vec2(280, 46))
-                        ).clicked():
-                            _select(value)
                     else:
                         # Language choices and category choices use distinct colours.
                         entry_colour = (
