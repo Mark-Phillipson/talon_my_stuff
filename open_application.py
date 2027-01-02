@@ -166,6 +166,12 @@ class Actions:
         cwd = os.path.dirname(commandline)
         print(f"Launching GlobalSearch: {commandline} args={args} cwd={cwd}")
         ui.launch(path=commandline, args=args, cwd=cwd)
+    def run_application_hybrid_prototype():
+        "Launches the Voice Launcher hybrid prototype"
+        commandline = r"C:\\Users\\MPhil\\source\\repos\\VoiceLauncherBlazor\\VoiceLauncherHybridPrototype\\bin\\Release\\net11.0-windows10.0.19041.0\\win-x64\\VoiceLauncherHybridPrototype.exe"
+        cwd = os.path.dirname(commandline)
+        print(f"Launching Voice Launcher Hybrid Prototype: {commandline} cwd={cwd}")
+        ui.launch(path=commandline, args=[], cwd=cwd)
     def open_application_custom(commandline:  str ,args:  str) -> str:
         "Opens an application with the given command line"
         print(commandline)
