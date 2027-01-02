@@ -33,7 +33,7 @@ start twitch bot:
     user.system_command("c:/Users/MPhil/source/repos/TwitchBot01/launch-bot.bat")
 
 prototype:
-    user.system_command("c:/Users/MPhil/source/repos/VoiceLauncherBlazor/VoiceLauncherHybridPrototype/bin/Release/net11.0-windows10.0.19041.0/win-x64/VoiceLauncherHybridPrototype.exe")
+    user.run_application_hybrid_prototype()
 tab (clothes | close | closed): user.tab_close_wrapper()
 (ask it) | (basket):
     insert("?")
