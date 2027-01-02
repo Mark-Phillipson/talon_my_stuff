@@ -28,9 +28,10 @@ and app.exe: t3 code (beta).exe
 [T three] toggle sidebar: key(ctrl-b)
 [T three] toggle panel: key(ctrl-j)
 [T three] focus editor: key(esc)
+[T three] settle thread: key(ctrl-shift-s)
 
 work issue [in] (clipboard | clip):
-    insert("Work on this issue in a new branch, also name the conversation appropriately for the issue:")
+    insert("Work on this issue in a new branch: ")
     sleep(100ms)
     key(ctrl-v)
 

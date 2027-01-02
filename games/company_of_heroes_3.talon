@@ -764,7 +764,7 @@ valor:
     sleep(30ms)
     mouse_click(0)
 heavy mortar:
-    mouse_move(1407, 44)
+    mouse_move(1410, 426)
     sleep(30ms)
     mouse_click(0)
 [artillery] saturation:
@@ -783,7 +783,7 @@ pillage:
     mouse_move(1200, 681)
     sleep(30ms)
     mouse_click(0)
-volunteer infantry:
+volunteer [infantry]:
     mouse_move(1307, 684)
     sleep(30ms)
     mouse_click(0)

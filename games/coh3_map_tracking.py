@@ -327,9 +327,16 @@ def _paint_map_labels(canvas):
                 scored.append((collision_count, candidate_x, candidate_y))
             _, label_x, label_y = min(scored)
 
-        canvas.paint.color = "000000"
+        label_colors = {
+            "M": "2864DC",  # munitions: blue
+            "F": "E6A800",  # fuel: amber
+            "P": "8B4CC4",  # manpower: purple
+            "V": "D83B3B",  # victory: red
+            "G": "278A45",  # green cover: green
+        }
+        canvas.paint.color = label_colors.get(text[:1], "000000")
         canvas.draw_rect(Rect(label_x, label_y, box_w, box_h))
-        canvas.paint.color = "FFFF00"
+        canvas.paint.color = "FFFFFF"
         canvas.draw_text(text, label_x + padding, label_y + box_h - padding)
         placed.append((label_x, label_y, box_w, box_h))
 
