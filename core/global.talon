@@ -31,6 +31,9 @@ mouse last position:
 talon lists show [<user.text>]: user.show_talon_lists(user.text or "")
 start twitch bot:
     user.system_command("c:/Users/MPhil/source/repos/TwitchBot01/launch-bot.bat")
+
+prototype:
+    user.system_command("c:/Users/MPhil/source/repos/VoiceLauncherBlazor/VoiceLauncherHybridPrototype/bin/Release/net11.0-windows10.0.19041.0/win-x64/VoiceLauncherHybridPrototype.exe")
 tab (clothes | close | closed): user.tab_close_wrapper()
 (ask it) | (basket):
     insert("?")
